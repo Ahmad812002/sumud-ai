@@ -11,3 +11,4 @@ python-docx
 requests
 pypdf
 jspdf
+pytest
