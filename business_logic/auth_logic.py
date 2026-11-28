@@ -7,7 +7,10 @@ logger = logging.getLogger(__name__)
 
 
 def sign_up_user(email: str, password: str) -> str:
-    user_id = db.create_auth_user(email, password)
+    try:
+        user_id = db.create_auth_user(email, password)
+    except AuthError as e:
+        raise translate_auth_error(e) from e
     try: 
         db.create_profile_user(user_id)
     except exceptions.DatabaseError:

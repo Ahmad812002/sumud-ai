@@ -1,12 +1,13 @@
 import chromadb
 import os
 from supabase_auth.errors import AuthError
-from business_logic.auth_logic import translate_auth_error
 from clients.supabase_client import get_supabase
 import exceptions
 
 _client = None
 
+
+# chromadb collections
 def get_chroma_client():
     global _client
     if _client is None:
@@ -53,15 +54,18 @@ def delete_old_cv_chunks(keep_fingerprint):
         where={"$and": [{"type": "cv"}, {"fingerprint": {"$ne": keep_fingerprint}}]}
     )
 
+
+# supbase tables
 def create_auth_user(email: str, password: str) -> str:
+    client = get_supabase()
     try:
-        res = get_supabase().auth.admin.create_user({
+        res = client.auth.admin.create_user({
             "email": email.strip().lower(),
             "password": password,
             "email_confirm": True,  # mark as confirmed so they can log in right away
         })
-    except AuthError as e:
-        raise translate_auth_error(e) from e
+    except AuthError:
+        raise
     except Exception as e:
         raise exceptions.ExternalServiceError("Sign up failed") from e
     if res.user is None:
@@ -77,8 +81,6 @@ def create_profile_user(user_id):
         # if the deleting part fails should be deleted manually
         except Exception as e:
             raise exceptions.DatabaseError("Could not create the user profile", details={"reason": f"{type(e).__name__}: {e}", "user_id": user_id}) from e
-
-
 
 def delete_auth_user(user_id: str) -> None:
     get_supabase().auth.admin.delete_user(user_id)
