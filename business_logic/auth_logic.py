@@ -23,7 +23,7 @@ def sign_up_user(email: str, password: str) -> str:
 
 def translate_auth_error(e: AuthError) -> exceptions.SumudError:
     code = getattr(e, "code", None)            # check what your supabase version exposes
-    print("trnaslate_auth_error: ", code)
+
     if code in ("email_exists", "user_already_exists"):
         return exceptions.UserAlreadyExistsError("An account with this email already exists")
     if code == "weak_password":
