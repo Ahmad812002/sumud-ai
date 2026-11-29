@@ -1,25 +1,42 @@
+
+# Editor
+.vscode/
+
 # Python
-.venv/
-venv/
-ENV/
 __pycache__/
-*.py[cod]
-.pytest_cache/
-.env
+ENV_DIR/
 
 # Node
 node_modules/
-frontend/dist/
-frontend/node_modules/
-npm-debug.log*
 
-# Uploaded/generated app data
+# Secrets: never commit real keys
+.env
+.env.*
+!.env.example
+
+# Local data
+datachroma_db/
 knowledge_base/
-uploads/
-*.pdf
 
-# Editors and OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+# Private business notes and media
+SEO needs.txt
+business model.txt
+needs.txt
+sumud_costs.txt
+sumud_ai_business_model_Full.pdf
+sumud_ai_business_model_OnePage.pdf
+screen_record_1.mp4
+
+# Deployment config (remove this line when you want to commit it)
+nixpacks.toml
+
+
+# Cashes
+business_logic/__pycache__/
+clients/__pycache__/
+config/__pycache__/
+data_access/__pycache__/
+frontend/node_modules/
+node_modules/
+routers/__pycache__/
+utils/__pycache__/
