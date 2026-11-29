@@ -57,6 +57,8 @@ STATUS_MAP = {
     exceptions.LLMUnavailableError: 503,
     exceptions.ExternalServiceError: 502,
     exceptions.ConfigurationError: 500,
+    exceptions.UserAlreadyExistsError: 409,
+    exceptions.DatabaseError: 503,
 }
 
 @app.exception_handler(exceptions.SumudError)
