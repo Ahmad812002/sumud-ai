@@ -1,7 +1,6 @@
 from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase
 import exceptions, chromadb, os
-from clients.chromadb_client import get_chroma_client
 
 _client = None
 
@@ -51,7 +50,7 @@ def delete_old_cv_chunks(keep_fingerprint):
         where={"$and": [{"type": "cv"}, {"fingerprint": {"$ne": keep_fingerprint}}]}
     )
 
-    # supbase tables
+# supbase tables
 def create_auth_user(email: str, password: str) -> str:
     client = get_supabase()
     try:
