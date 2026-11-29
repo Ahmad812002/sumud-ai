@@ -2,11 +2,6 @@ from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase
 import exceptions
 from clients.chromadb_client import get_chroma_client
-
-_client = None
-
-
-
 def get_preferences_collection():
     try:
         return get_chroma_client().get_or_create_collection(name="preferences")
