@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from exceptions import ExternalServiceError, InvalidInputError
+from exceptions import ExternalServiceError, ConfigurationError
 import chromadb
 from functools import lru_cache
 
@@ -9,7 +9,7 @@ load_dotenv()
 @lru_cache(maxsize=1)
 def get_chroma():
     if(os.getenv('CHROMA_TENANT') is None or os.getenv('CHROMA_DATABASE') is None or os.getenv('CHROMA_API_KEY') is None):
-        raise InvalidInputError("ChromaDB environment variables are not set. Please set CHROMA_TENANT, CHROMA_DATABASE, and CHROMA_API_KEY in the .env file.")   
+        raise ConfigurationError("ChromaDB environment variables are not set. Please set CHROMA_TENANT, CHROMA_DATABASE, and CHROMA_API_KEY in the .env file.")   
     try:    
         return chromadb.CloudClient(
             tenant=os.getenv('CHROMA_TENANT'),

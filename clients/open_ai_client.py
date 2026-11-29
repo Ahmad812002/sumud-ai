@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 import os
 import nomic
-from exceptions import ExternalServiceError, InvalidInputError
+from exceptions import ExternalServiceError, ConfigurationError
 from functools import lru_cache
 
 @lru_cache(maxsize=1)
@@ -13,7 +13,7 @@ def initialize_client():
         nomic_key = os.environ.get("NOMIC_API_KEY")
 
         if not gemini_key or not nomic_key:
-            raise InvalidInputError("Missing GEMINI_API_KEY or NOMIC_API_KEY in .env")
+            raise ConfigurationError("Missing GEMINI_API_KEY or NOMIC_API_KEY in .env")
         client = OpenAI(
             # This is the API key which is inside .env file.
             api_key=gemini_key,

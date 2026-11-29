@@ -55,7 +55,7 @@ def test_missing_env_vars_raise_config_error(monkeypatch):
     monkeypatch.delenv("SUPABASE_KEY", raising=False)
 
     # then calls db.create_auth_user
-    with pytest.raises(exceptions.InvalidInputError):
+    with pytest.raises(exceptions.ConfigurationError):
         db.create_auth_user("a@b.com", "StrongPass123!")
 
 

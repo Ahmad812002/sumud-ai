@@ -27,3 +27,6 @@ class LLMServiceError(ExternalServiceError): pass
 class LLMResponseError(LLMServiceError): pass     # empty, cut off, unparsable output
 class LLMTimeoutError(LLMServiceError): pass
 class LLMUnavailableError(LLMServiceError): pass  # rate limit or provider overload
+
+# configuration
+class ConfigurationError(SumudError): pass
