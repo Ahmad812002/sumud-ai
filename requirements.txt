@@ -14,3 +14,4 @@ jspdf
 chromadb
 supabase
 email-validator
+pytest
