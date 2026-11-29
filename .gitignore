@@ -42,3 +42,4 @@ routers/__pycache__/
 utils/__pycache__/
 
 data_access/datachroma_db
+data_access/chroma.sqlite3
