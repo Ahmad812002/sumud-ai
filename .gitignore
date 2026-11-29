@@ -19,3 +19,4 @@ sumud_ai_business_model_OnePage.pdf
 sumud_costs.txt
 utils/__pycache__/
 .env
+data_access/chroma.sqlite3
