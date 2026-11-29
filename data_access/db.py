@@ -1,39 +1,24 @@
-import chromadb
-import os
 from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase
 import exceptions
+from clients.chromadb_client import get_chroma_client
 
 _client = None
 
-
-# chromadb collections
-def get_chroma_client():
-    global _client
-    if _client is None:
-        if(os.getenv('CHROMA_TENANT') is None or os.getenv('CHROMA_DATABASE') is None or os.getenv('CHROMA_API_KEY') is None):
-                print("ChromaDB environment variables are not set. Please set CHROMA_TENANT, CHROMA_DATABASE, and CHROMA_API_KEY in the .env file.")
-                raise RuntimeError("ChromaDB environment variables are not set. Please set CHROMA_TENANT, CHROMA_DATABASE, and CHROMA_API_KEY in the .env file.")   
-        _client = chromadb.CloudClient(
-            tenant=os.getenv('CHROMA_TENANT'),
-            database=os.getenv('CHROMA_DATABASE'),
-            api_key=os.getenv('CHROMA_API_KEY')
-        )
-    return _client
 
 
 def get_preferences_collection():
     try:
         return get_chroma_client().get_or_create_collection(name="preferences")
     except Exception as e:
-        raise RuntimeError(f"Failed to get preferences collection: {str(e)}")   
+        raise exceptions.VectorStoreError("Failed to get preferences collection") from e   
 
 
 def get_embeddings_collection():
     try:
         return get_chroma_client().get_or_create_collection(name="embeddings")
     except Exception as e:
-        raise RuntimeError("Couldn't get embeddings collection") from e
+        raise exceptions.VectorStoreError("Couldn't get embeddings collection") from e
 
 def get_records():
     try:
@@ -42,7 +27,7 @@ def get_records():
             return None
         return collection
     except Exception as e: 
-        raise RuntimeError(f"Failed to get documents") from e
+        raise exceptions.VectorStoreError("Failed to get documents") from e
 
 # Remove every chunk that belongs to one file.
 def delete_chunks_by_fingerprint(fingerprint):
@@ -67,9 +52,9 @@ def create_auth_user(email: str, password: str) -> str:
     except AuthError:
         raise
     except Exception as e:
-        raise exceptions.ExternalServiceError("Sign up failed") from e
+        raise exceptions.VectorStoreError("Sign up failed") from e
     if res.user is None:
-        raise exceptions.ExternalServiceError("Sign up failed", details={"reason": "Supabase returned no user"})
+        raise exceptions.VectorStoreError("Sign up failed", details={"reason": "Supabase returned no user"})
     
     return res.user.id
 
