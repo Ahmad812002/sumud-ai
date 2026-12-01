@@ -389,4 +389,44 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 24px); }
       box-shadow 300ms ease;
   }
   @media (prefers-reduced-motion: reduce) { .step-obj { transition: none; } }
+
+  /* ---------- Landing sections ---------- */
+
+  .site { interpolate-size: allow-keywords; } /* lets height animate to auto (FAQ) */
+
+  .band-ink { background: var(--fg); color: #fff; }
+  .band-ink :focus-visible { outline-color: #fff; }
+
+  /* Rubric marker slides to the score; flow lines draw left to right. */
+  .rubric-marker { transform: translateX(0); }
+  [data-inview="true"] .rubric-marker { transform: translateX(var(--to)); }
+
+  .flow-line {
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.08));
+    transform-origin: left center;
+  }
+
+  .lang-active { background: var(--surface); color: var(--fg-3); }
+  [data-inview="true"] .lang-active { background: var(--fg); color: #fff; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rubric-marker { transition: transform 1200ms var(--ease-out) 300ms; }
+    .flow-line { transform: scaleX(0); transition: transform 700ms var(--ease-out) var(--d, 0ms); }
+    [data-inview="true"] .flow-line { transform: none; }
+    .lang-active { transition: background-color 300ms ease 700ms, color 300ms ease 700ms; }
+  }
+
+  /* FAQ: native details, height animates where ::details-content is supported, snaps elsewhere. */
+  .faq-item::details-content { block-size: 0; overflow: hidden; }
+  .faq-item[open]::details-content { block-size: auto; }
+  .faq-icon svg { transition: rotate var(--dur-ui) var(--ease-out); }
+  .faq-item[open] .faq-icon svg { rotate: 45deg; }
+  @media (prefers-reduced-motion: no-preference) {
+    .faq-item::details-content {
+      transition: block-size 320ms var(--ease-out), content-visibility 320ms allow-discrete;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .faq-item summary:hover .faq-icon { box-shadow: inset 0 0 0 1px var(--hairline-strong); }
+  }
 }

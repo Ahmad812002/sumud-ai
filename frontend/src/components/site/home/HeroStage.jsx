@@ -1,26 +1,8 @@
 import { useRef } from 'react'
 import { Check, FileText, MapPin, Minus, PenLine, Sparkle } from 'lucide-react'
+import Floater from './Floater'
 import ScoreRing from './ScoreRing'
 import { useInView, usePointerParallax, useTypewriter } from './motion'
-
-/**
- * A floating object: three nested layers so transforms never fight.
- * outer: pointer parallax (--depth), middle: one-time entrance, inner: idle bob.
- */
-function Floater({ className = '', depth = 12, enter = 400, bob = {}, children }) {
-  return (
-    <div className={`float-obj ${className}`} style={{ '--depth': depth }}>
-      <div className="float-enter" style={{ '--enter-delay': `${enter}ms` }}>
-        <div
-          className="float-bob"
-          style={{ '--bob-dur': bob.dur, '--bob-delay': bob.delay, '--bob-amp': bob.amp, '--bob-rot': bob.rot }}
-        >
-          {children}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 const strengths = ['4 years of React and TypeScript', 'Led a design-system migration', 'Fluent English, B2 German']
 const letter = 'Dear Northwind team, three years ago I rebuilt a checkout flow that 40,000 people use every week…'

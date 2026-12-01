@@ -1,9 +1,14 @@
 import { useRef } from 'react'
 import Button from '../../components/ui/Button'
 import Reveal from '../../components/ui/Reveal'
-import { Container, Section } from '../../components/ui/Layout'
+import { Container } from '../../components/ui/Layout'
 import HeroStage from '../../components/site/home/HeroStage'
 import HowItWorks from '../../components/site/home/HowItWorks'
+import Features from '../../components/site/home/Features'
+import YourData from '../../components/site/home/YourData'
+import Story from '../../components/site/home/Story'
+import Faq from '../../components/site/home/Faq'
+import FinalCta from '../../components/site/home/FinalCta'
 
 export default function Home() {
   const heroRef = useRef(null)
@@ -49,13 +54,11 @@ export default function Home() {
       </section>
 
       <HowItWorks />
-
-      <Section
-        id="features"
-        label="Product"
-        title="The full feature tour lands in Phase 1."
-        className="bg-sunken"
-      />
+      <Features />
+      <YourData />
+      <Story />
+      <Faq />
+      <FinalCta />
     </>
   )
 }
