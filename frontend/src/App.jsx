@@ -13,6 +13,11 @@ const JobScorer = lazy(() => import('./pages/JobScorer'))
 const Chat = lazy(() => import('./pages/Chat'))
 const Settings = lazy(() => import('./pages/Settings'))
 
+// Secondary marketing pages also split out; the Markdown renderer ships only with BlogPost.
+const About = lazy(() => import('./pages/site/About'))
+const Blog = lazy(() => import('./pages/site/Blog'))
+const BlogPost = lazy(() => import('./pages/site/BlogPost'))
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -20,6 +25,9 @@ export default function App() {
         <Routes>
           <Route element={<MarketingLayout />}>
             <Route index element={<Home />} />
+            <Route path="about" element={<About />} />
+            <Route path="blog" element={<Blog />} />
+            <Route path="blog/:slug" element={<BlogPost />} />
             <Route path="*" element={<NotFound />} />
           </Route>
 

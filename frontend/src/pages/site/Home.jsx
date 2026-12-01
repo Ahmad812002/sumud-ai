@@ -7,6 +7,7 @@ import HowItWorks from '../../components/site/home/HowItWorks'
 import Features from '../../components/site/home/Features'
 import YourData from '../../components/site/home/YourData'
 import Story from '../../components/site/home/Story'
+import BlogTeaser from '../../components/site/home/BlogTeaser'
 import Faq from '../../components/site/home/Faq'
 import FinalCta from '../../components/site/home/FinalCta'
 
@@ -57,6 +58,7 @@ export default function Home() {
       <Features />
       <YourData />
       <Story />
+      <BlogTeaser />
       <Faq />
       <FinalCta />
     </>

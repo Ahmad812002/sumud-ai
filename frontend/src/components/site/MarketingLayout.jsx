@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import SiteNav from './SiteNav'
 import SiteFooter from './SiteFooter'
@@ -23,7 +23,10 @@ export default function MarketingLayout() {
       <a href="#main" className="skip-link">Skip to content</a>
       <SiteNav />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
-        <Outlet />
+        {/* min-height keeps the footer from jumping up while a lazy page loads */}
+        <Suspense fallback={<div className="min-h-[80dvh]" />}>
+          <Outlet />
+        </Suspense>
       </main>
       <SiteFooter />
     </div>

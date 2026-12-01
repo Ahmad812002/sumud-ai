@@ -429,4 +429,78 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 24px); }
   @media (hover: hover) and (pointer: fine) {
     .faq-item summary:hover .faq-icon { box-shadow: inset 0 0 0 1px var(--hairline-strong); }
   }
+
+  /* ---------- Blog article prose ----------
+   * 18px body at 1.7 with a 68ch measure: long-form reading, not UI copy.
+   * Vertical rhythm comes from margins on the following element only.
+   */
+  .prose-sumud {
+    max-width: 68ch;
+    color: var(--fg-2);
+    font-size: 1.125rem;
+    line-height: 1.7;
+  }
+  .prose-sumud > * + * { margin-top: 1.25em; }
+  .prose-sumud h2 {
+    margin-top: 2.4em;
+    color: var(--fg);
+    font-family: var(--font-display-stack);
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    scroll-margin-top: calc(var(--nav-h) + 32px);
+  }
+  .prose-sumud h3 {
+    margin-top: 2em;
+    color: var(--fg);
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .prose-sumud h2 + *, .prose-sumud h3 + * { margin-top: 0.6em; }
+  .prose-sumud strong { color: var(--fg); font-weight: 600; }
+  .prose-sumud a {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: var(--hairline-strong);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--dur-ui) ease;
+  }
+  .prose-sumud a:hover { text-decoration-color: var(--fg); }
+  .prose-sumud ul, .prose-sumud ol { padding-left: 1.25em; }
+  .prose-sumud ul { list-style: disc; }
+  .prose-sumud ol { list-style: decimal; }
+  .prose-sumud li + li { margin-top: 0.5em; }
+  .prose-sumud li::marker { color: var(--fg-3); }
+  .prose-sumud blockquote {
+    padding: 4px 0 4px 1.25em;
+    border-left: 2px solid var(--brand-green);
+    color: var(--fg);
+    font-style: italic;
+  }
+  .prose-sumud code {
+    padding: 0.15em 0.4em;
+    border-radius: 6px;
+    background: var(--surface-sunken);
+    color: var(--fg);
+    font-size: 0.88em;
+  }
+  .prose-sumud hr { border: 0; border-top: 1px solid var(--hairline); margin: 2.5em 0; }
+  .prose-sumud table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .prose-sumud th {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--hairline-strong);
+    color: var(--fg);
+    font-weight: 600;
+    text-align: left;
+  }
+  .prose-sumud td { padding: 10px 12px; border-bottom: 1px solid var(--hairline); }
+  .prose-sumud > :first-child { margin-top: 0; }
 }
