@@ -1,9 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sumud AI — Career Intelligence</title>
+    <title>Sumud AI · Apply with steadfastness</title>
+    <meta
+      name="description"
+      content="Sumud AI learns your whole career story from your own documents, then scores every job and writes every cover letter in your voice."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=DM+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@500;600&family=Inter:opsz,wght@14..32,400..700&family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+    />
+
+    <!-- Apply a saved theme before first paint so the page never flashes the wrong colours. -->
+    <script>
+      try {
+        var saved = localStorage.getItem('sumud-theme')
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

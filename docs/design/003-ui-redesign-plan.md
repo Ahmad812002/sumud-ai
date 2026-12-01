@@ -19,37 +19,41 @@
 | Identity | Hard-coded "AJ" avatar, founder email in Dashboard | Personal-project feel, not a startup |
 | Pages | Dashboard, Job Scorer, Chat, Settings | No landing, about, blog, privacy, terms, contact, 404 |
 
-## 2. Design direction: "Steadfast editorial"
+## 2. Design direction: "Clean and alive" (revised 1 Dec 2026)
 
-Sumud means steadfastness. The look should feel calm, grounded and confident, not a neon AI-SaaS template.
+The first pass (dark, serif, red accents) read as generic. Revised direction after design review:
 
-- **Mood:** editorial and warm. Large serif display type, generous whitespace, one strong accent per screen.
-- **Heritage, done with restraint:** a tatreez (Palestinian cross-stitch) geometric motif used as a faint grid/pattern in the hero, section dividers and the 404, never as wallpaper. Watermelon colours stay, but red is reserved for primary actions and green for success/score states so each colour keeps meaning.
-- **Dark-first**, with a light theme designed in parallel (tokens make this cheap).
+- **White, light-only marketing site.** Quiet surfaces, one hairline per edge, soft two-layer shadows. The app keeps its light/dark toggle and now defaults to light; a saved choice always wins.
+- **Ink is the primary colour; flag colours are highlights.** Primary buttons are near-black (#0C0C0D). Green (#007A3D) means fit/success, red (#C8102E) marks documents and small accents. Never large red fills.
+- **Show the product, do not decorate it.** The hero is a stage of real product objects (fit card with a score ring, CV, job post, a cover letter typing itself, preference chip) that enter once, bob gently and follow the pointer with depth. Each how-it-works step has an object that acts out the step on hover.
+- **Heritage, in small doses.** The صمود wordmark and a red/green mark; no patterns or flag imagery as decoration.
 
-### Colour tokens (semantic, defined once in `index.css` `@theme`)
+### Tokens (`frontend/src/styles/site.css`)
 
-| Token | Dark | Light | Use |
-|---|---|---|---|
-| `--color-bg` | `#0F0E0D` warm black | `#F6F3EC` paper | Page background |
-| `--color-surface` | `#181715` | `#FFFFFF` | Cards, panels |
-| `--color-surface-2` | `#211F1C` | `#EFEBE2` | Inputs, nested surfaces |
-| `--color-border` | `#2C2A26` | `#DDD7CB` | Hairlines |
-| `--color-fg` | `#F4F1EA` | `#151412` | Primary text |
-| `--color-muted` | `#A39E93` | `#5E594F` | Secondary text (checked ≥ 4.5:1 on bg) |
-| `--color-accent` | `#E0263F` | `#C8102E` | Primary CTA, focus ring |
-| `--color-success` | `#2FA36B` | `#007A3D` | Scores, "strong fit", confirmations |
-| `--color-olive` | `#8A9A5B` | `#5F6B3A` | Tatreez motif, tags, blog categories |
+| Token | Value | Use |
+|---|---|---|
+| `--bg` / `--surface` | `#FFFFFF` | Page, cards |
+| `--surface-sunken` | `#F6F6F4` | Bands, object wells, footer |
+| `--fg` | `#0C0C0D` | Headings, primary buttons |
+| `--fg-2` / `--fg-3` | `#4B4B52` / `#6E6E76` | Body / captions (both pass AA on white) |
+| `--hairline` | 8% ink | Card edges, dividers |
+| `--brand-green` / `--brand-red` | `#007A3D` / `#C8102E` | Fit and success / documents and accents |
+| `--r-sm/md/lg/xl` | 10 / 12 / 20 / 28px | Chips / buttons / cards / panels |
+| `--elev-xs…lg` | two-layer shadows | Resting → floating |
 
-Dark mode uses lifted variants of red/green (not the raw flag hex) so they pass contrast on near-black.
+Names avoid Tailwind v4's own theme variables (`--radius-*`, `--shadow-*`).
 
 ### Typography
 
-- Display: **Instrument Serif** (headlines, blog titles, big numbers).
-- UI/body: **Geist** or **Inter** variable, 16px base, 1.6 line height, 65–75ch measure for blog prose.
-- Arabic: **IBM Plex Sans Arabic** for the صمود wordmark and any Arabic copy.
-- Scale: 12 / 14 / 16 / 18 / 24 / 32 / 48 / 72 (hero, clamp-based). Tabular figures for scores and counts.
-- Fonts self-hosted or Google Fonts with `display=swap`; preload only the display face.
+- Display: **Bricolage Grotesque** (600, -0.035em, optical sizing). Hero 44→88px fluid, H2 32→52px.
+- Body/UI: **Inter** (cv11, ss03), 16px base, lead 17→20px.
+- Arabic: **IBM Plex Sans Arabic** for صمود.
+
+### Sizing rationale
+
+- Buttons: 52px for the single action a section asks for, 44px for everything else (touch minimum), 36px only for desktop chrome (grows to 44px on touch). Padding is 0.45 × height so every size keeps its proportions.
+- Cards nest radii (outer = inner + padding) so corners look concentric.
+- Text measure capped: hero 14ch, lead 34rem, section intros 640px.
 
 ## 3. Information architecture
 
@@ -112,7 +116,7 @@ Tokens added once and reused everywhere:
 | Moment | Frequency | Purpose | Recipe |
 |---|---|---|---|
 | Hero entrance | Once per visit | Delight | Headline words fade + rise 8px, 40ms stagger, `--ease-out`, CSS only |
-| Hero product demo | Marketing | Explanation | A job description types in → score ring fills to 87 → matching points tick in → letter paragraph writes. Loops, pauses off-screen, static final frame under reduced motion |
+| Hero floating objects | Marketing | Explanation | Objects enter once (900ms, staggered), bob on 6–9s sine loops, pointer parallax by depth (mouse only). Ring fills to 87 with a matching count-up, strengths settle in, letter types once. Bobbing pauses off-screen; reduced motion gets a still, complete scene |
 | Scroll reveals | Once per section | Preventing a jarring change | `opacity 0 → 1`, `translateY(12px) → 0`, 600ms `--ease-out`, IntersectionObserver adds a class, fires once |
 | "How it works" line | Once | Explanation | SVG stroke draw tied to scroll progress |
 | Buttons, cards | Tens/day | Feedback | `:active { scale(0.97) }`, 140ms; hover lift only under `(hover: hover)` |

@@ -1,21 +1,41 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import Layout from './components/layout/Layout'
-import Dashboard from './pages/Dashboard'
-import JobScorer from './pages/JobScorer'
-import Settings from './pages/Settings'
-import Chat from './pages/Chat'
+import { lazy } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { ThemeProvider } from './theme/ThemeProvider'
+import MarketingLayout from './components/site/MarketingLayout'
+import AppLayout from './components/layout/AppLayout'
+import Home from './pages/site/Home'
+import NotFound from './pages/site/NotFound'
+
+// App pages load on demand, so visitors to the marketing site never download
+// the scorer, chat or PDF code.
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const JobScorer = lazy(() => import('./pages/JobScorer'))
+const Chat = lazy(() => import('./pages/Chat'))
+const Settings = lazy(() => import('./pages/Settings'))
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="/scorer" element={<JobScorer />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/chat" element={<Chat />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<MarketingLayout />}>
+            <Route index element={<Home />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+
+          <Route path="app" element={<AppLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="scorer" element={<JobScorer />} />
+            <Route path="chat" element={<Chat />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+
+          {/* Old app URLs from before the site existed keep working. */}
+          <Route path="scorer" element={<Navigate to="/app/scorer" replace />} />
+          <Route path="chat" element={<Navigate to="/app/chat" replace />} />
+          <Route path="settings" element={<Navigate to="/app/settings" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </ThemeProvider>
   )
 }

@@ -1,42 +1,43 @@
-import { Link, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Briefcase, FileText, MessageSquare, Settings } from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
+import { ArrowLeft, Briefcase, LayoutDashboard, MessageSquare, Settings } from 'lucide-react'
 
 const navItems = [
-  { path: '/',             label: 'Dashboard',     icon: LayoutDashboard },
-  { path: '/scorer',       label: 'Job Scorer',    icon: Briefcase },
-  { path: '/chat',         label: 'Chat',          icon: MessageSquare },
-  { path: '/settings',     label: 'Settings',      icon: Settings },
+  { path: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { path: '/app/scorer', label: 'Job Scorer', icon: Briefcase },
+  { path: '/app/chat', label: 'Chat', icon: MessageSquare },
+  { path: '/app/settings', label: 'Settings', icon: Settings },
 ]
 
 export default function Sidebar() {
-  const location = useLocation()
-
   return (
     <aside className="sidebar">
-      <Link className="brand" to="/">
+      <Link className="brand" to="/app">
         <div className="brand-copy">
           <span className="brand-name">SUMUD AI</span>
           <span className="brand-tag">Career / 001</span>
         </div>
       </Link>
       <p className="nav-label">Workspace</p>
-      <nav className="nav-stack">
-        {navItems.map((item) => {
-          const Icon = item.icon
-          const isActive = location.pathname === item.path
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`nav-link ${isActive ? 'active' : ''}`}
-              title={item.label}
-            >
-              <Icon size={18} />
-              <span>{item.label}</span>
-            </Link>
-          )
-        })}
+      {/* Used many times a day, so active state switches instantly with no animation. */}
+      <nav className="nav-stack" aria-label="Workspace">
+        {navItems.map(({ path, label, icon: Icon, end }) => (
+          <NavLink
+            key={path}
+            to={path}
+            end={end}
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Icon size={18} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
       </nav>
+      <div className="sidebar-foot">
+        <Link to="/" className="nav-link">
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>Back to site</span>
+        </Link>
+      </div>
     </aside>
   )
 }
