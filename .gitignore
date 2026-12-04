@@ -40,5 +40,4 @@ frontend/node_modules/
 node_modules/
 routers/__pycache__/
 utils/__pycache__/
-
 data_access/datachroma_db
