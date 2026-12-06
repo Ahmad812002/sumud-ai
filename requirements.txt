@@ -12,3 +12,5 @@ requests
 pypdf
 jspdf
 pytest
+supabase
+email-validator
