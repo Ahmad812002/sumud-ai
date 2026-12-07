@@ -1,5 +1,3 @@
-from business_logic.documents_logic import get_document_by_id
-from config.settings import DocumentStatus
 from clients.supabase_client import get_supabase
 import exceptions, uuid
 from postgrest.exceptions import APIError
@@ -71,9 +69,8 @@ def update_document_status(document_id: uuid.UUID, user_id: uuid.UUID, new_statu
     if get_document_by_id(document_id, user_id) is None:
         raise exceptions.DocumentNotFoundError("Document not found", details={"user_id": str(user_id), "document_id": str(document_id)})
 
-
-    try:        
-        get_supabase().table("documents").update({"status": new_status.value}).eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
+    try:
+        get_supabase().table("documents").update({"status": new_status}).eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
     except Exception as e:
         raise exceptions.DatabaseError("Failed to update document status", details={"user_id": str(user_id), "document_id": str(document_id), "new_status": new_status.value}) from e
     return None
