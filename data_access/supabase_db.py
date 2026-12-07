@@ -1,7 +1,7 @@
+from config.settings import DocumentStatus
 from clients.supabase_client import get_supabase
-import exceptions, uuid, datetime
+import exceptions, uuid
 from postgrest.exceptions import APIError
-from datetime import datetime
 
 
 """Supabase (Postgres) access for the documents table.
@@ -10,7 +10,7 @@ from datetime import datetime
 """
 
 
-def store_document(id: uuid.UUID, user_id: uuid.UUID, fingerprint: str, file_name: str, status: str) -> dict | None:
+def store_document(id: uuid.UUID, user_id: uuid.UUID, fingerprint: str, file_name: str, status: DocumentStatus) -> dict | None:
     """Inserts a document into the 'documents' table in Supabase."""
 
     try:
@@ -25,19 +25,20 @@ def store_document(id: uuid.UUID, user_id: uuid.UUID, fingerprint: str, file_nam
     except APIError as e:
         if(e.code == "23505"):  # Unique violation
             raise exceptions.DuplicateDocumentError("Document already exists", details={"user_id": str(user_id), "fingerprint": fingerprint}) from e
+        else: raise exceptions.DatabaseError("Failed to store document", details={"user_id": str(user_id)}) from e
     except Exception as e:
-        raise exceptions.DatabaseError("Failed to insert document", details={"user_id": str(user_id)}) from e
+        raise exceptions.DatabaseError("Failed to store document", details={"user_id": str(user_id)}) from e
     return res.data[0] if res.data else None
 
 
-def delete_document(document_id: uuid.UUID, user_id: uuid.UUID) -> None:
+def delete_document(document_id: uuid.UUID, user_id: uuid.UUID) -> dict | None:
     """Deletes a document from the 'documents' table in Supabase."""
 
     try:
-        get_supabase().table("documents").delete().eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
+        res = get_supabase().table("documents").delete().eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
     except Exception as e:
         raise exceptions.DatabaseError("Failed to delete document", details={"user_id": str(user_id), "document_id": str(document_id)}) from e
-    return None
+    return res.data[0] if res.data else None
 
 def get_documents(user_id: uuid.UUID) -> list:
     """Retrieves all documents for a specific user from the 'documents' table in Supabase."""
@@ -46,7 +47,7 @@ def get_documents(user_id: uuid.UUID) -> list:
         res = get_supabase().table("documents").select("*").eq("user_id", str(user_id)).execute()
     except Exception as e:
         raise exceptions.DatabaseError("Failed to retrieve documents", details={"user_id": str(user_id)}) from e
-    return res.data if res.data else None
+    return res.data if res.data else []
     
 
 def get_document_by_id(document_id: uuid.UUID, user_id: uuid.UUID) -> dict | None:
@@ -58,12 +59,22 @@ def get_document_by_id(document_id: uuid.UUID, user_id: uuid.UUID) -> dict | Non
         raise exceptions.DatabaseError("Failed to retrieve document", details={"user_id": str(user_id), "document_id": str(document_id)}) from e
     return res.data[0] if res.data else None
 
-def update_document_status(document_id: uuid.UUID, user_id: uuid.UUID, new_status: str) -> None:
+def update_document_status(document_id: uuid.UUID, user_id: uuid.UUID, new_status: DocumentStatus) -> None:
     """Updates the status of a document in the 'documents' table in Supabase."""
 
     try:
-        get_supabase().table("documents").update({"status": new_status}).eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
+        get_supabase().table("documents").update({"status": new_status.value}).eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
     except Exception as e:
-        raise exceptions.DatabaseError("Failed to update document status", details={"user_id": str(user_id), "document_id": str(document_id), "new_status": new_status}) from e
+        raise exceptions.DatabaseError("Failed to update document status", details={"user_id": str(user_id), "document_id": str(document_id), "new_status": new_status.value}) from e
     return None
 
+
+# willing to do
+# def update_document_content(document_id: uuid.UUID, user_id: uuid.UUID, new_content: str) -> None:
+#     """Updates the content of a document in the 'documents' table in Supabase."""
+
+#     try:
+#         get_supabase().table("documents").update({"content": new_content}).eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
+#     except Exception as e:
+#         raise exceptions.DatabaseError("Failed to update document content", details={"user_id": str(user_id), "document_id": str(document_id)}) from e
+#     return None
