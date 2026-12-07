@@ -1,26 +1,11 @@
-from fastapi import HTTPException
-import os
-from data_access.db import get_preferences_collection
+from data_access import db
 
-PREFERENCES_ID = os.environ.get("PREFERENCES_ID")
-def collecting_preferences():
-    try:
-            preferences = get_preferences_collection().get(ids=[PREFERENCES_ID])
-            if preferences and preferences['documents']:
-                return { "preferences": preferences['documents'][0]}
-            else:
-                raise HTTPException(status_code=404, detail="No preferences found. Please set preferences first.")
-    except HTTPException as e:
-        raise
-    except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
 
-def upserting_preferences(preferences: str):
-    try:
-        collection = get_preferences_collection()
-        collection.upsert(
-                    ids=[PREFERENCES_ID],
-                    documents=[preferences],
-                )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+def collecting_preferences(user_id: str) -> dict:
+    # A new user has no preferences yet; that returns "" rather than an error.
+    return {"preferences": db.get_profile_preferences(user_id)}
+
+
+def upserting_preferences(user_id: str, preferences: str) -> None:
+    # The profiles row always exists (signup creates it), so this is a plain update.
+    db.update_profile_preferences(user_id, preferences)

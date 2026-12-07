@@ -42,7 +42,7 @@ def create_auth_user(email: str, password: str) -> str:
         res = client.auth.admin.create_user({
             "email": email.strip().lower(),
             "password": password,
-            "email_confirm": True,  # mark as confirmed so they can log in right away
+            "email_confirm": True,  # mark as confirmed so they can log in right away, but apply it later for securityand 2FA.
         })
     except AuthError:
         raise
@@ -61,3 +61,26 @@ def create_profile_user(user_id):
 
 def delete_auth_user(user_id: str) -> None:
     get_supabase().auth.admin.delete_user(user_id)
+
+def update_profile_preferences(user_id: str, preferences: str) -> None:
+    try:
+        res = (get_supabase().table("profiles")
+               .update({"preferences": preferences})
+               .eq("id", user_id)
+               .execute())
+    except Exception as e:
+        raise exceptions.DatabaseError("Could not update preferences") from e
+    if not res.data:
+        raise exceptions.InvalidInputError("No profile found for this user", details={"user_id": user_id})
+
+def get_profile_preferences(user_id: str) -> str:
+    try:
+        res = (get_supabase().table("profiles")
+               .select("preferences")
+               .eq("id", user_id)
+               .execute())
+    except Exception as e:
+        raise exceptions.DatabaseError("Could not read preferences") from e
+    if not res.data:
+        raise exceptions.InvalidInputError("No profile found for this user", details={"user_id": user_id})
+    return res.data[0]["preferences"] or ""
