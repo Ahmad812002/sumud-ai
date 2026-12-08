@@ -72,10 +72,7 @@ def create_profile_user(user_id):
     try:
         get_supabase().table("profiles").insert({"id": user_id}).execute()
     except Exception as e:
-        try: delete_auth_user(user_id)
-        # if the deleting part fails should be deleted manually
-        except Exception as e:
-            raise exceptions.DatabaseError("Could not create the user profile", details={"reason": f"{type(e).__name__}: {e}", "user_id": user_id}) from e
+        raise exceptions.DatabaseError("Could not create the user profile") from e
 
 def delete_auth_user(user_id: str) -> None:
     get_supabase().auth.admin.delete_user(user_id)
