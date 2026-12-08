@@ -2,6 +2,7 @@ from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase
 import exceptions
 from clients.chromadb_client import get_chroma_client
+
 def get_preferences_collection():
     try:
         return get_chroma_client().get_or_create_collection(name="preferences")
@@ -33,7 +34,6 @@ def delete_old_cv_chunks(keep_fingerprint):
     get_embeddings_collection().delete(
         where={"$and": [{"type": "cv"}, {"fingerprint": {"$ne": keep_fingerprint}}]}
     )
-
 
 # supbase tables
 def create_auth_user(email: str, password: str) -> str:
