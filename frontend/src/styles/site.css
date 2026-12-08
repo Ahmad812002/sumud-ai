@@ -167,7 +167,7 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 24px); }
       box-shadow var(--dur-ui) ease,
       color var(--dur-ui) ease;
   }
-  .btn > span { transform: translateY(-0.5px); }
+  .btn > span { display: inline-flex; align-items: center; gap: 8px; transform: translateY(-0.5px); }
   .btn svg { flex: none; width: 16px; height: 16px; }
   .btn:active:not(:disabled) { transform: scale(0.97); }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -503,4 +503,10 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 24px); }
   }
   .prose-sumud td { padding: 10px 12px; border-bottom: 1px solid var(--hairline); }
   .prose-sumud > :first-child { margin-top: 0; }
+
+  /* Legal pages wrap each heading and its text in a <section>. */
+  .prose-sumud > section + section { margin-top: 3em; }
+  .prose-sumud section > * + * { margin-top: 1.25em; }
+  .prose-sumud section > h2 { margin-top: 0; }
+  .prose-sumud section > h2 + * { margin-top: 0.75em; }
 }

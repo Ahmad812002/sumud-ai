@@ -17,6 +17,9 @@ const Settings = lazy(() => import('./pages/Settings'))
 const About = lazy(() => import('./pages/site/About'))
 const Blog = lazy(() => import('./pages/site/Blog'))
 const BlogPost = lazy(() => import('./pages/site/BlogPost'))
+const Contact = lazy(() => import('./pages/site/Contact'))
+const Privacy = lazy(() => import('./pages/site/Privacy'))
+const Terms = lazy(() => import('./pages/site/Terms'))
 
 export default function App() {
   return (
@@ -28,6 +31,9 @@ export default function App() {
             <Route path="about" element={<About />} />
             <Route path="blog" element={<Blog />} />
             <Route path="blog/:slug" element={<BlogPost />} />
+            <Route path="contact" element={<Contact />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
             <Route path="*" element={<NotFound />} />
           </Route>
 

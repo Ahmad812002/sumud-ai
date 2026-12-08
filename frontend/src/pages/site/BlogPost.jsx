@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import Button from '../../components/ui/Button'
@@ -6,6 +6,7 @@ import { Container } from '../../components/ui/Layout'
 import PostCover from '../../components/site/blog/PostCover'
 import PostCard, { PostMeta } from '../../components/site/blog/PostCard'
 import NotFound from './NotFound'
+import TableOfContents from '../../components/site/TableOfContents'
 import { getAdjacentPosts, getPost, getRelatedPosts } from '../../lib/blog'
 import { renderMarkdown } from '../../lib/renderMarkdown'
 
@@ -44,27 +45,6 @@ function ReadingProgress({ targetRef }) {
   )
 }
 
-/** Highlights the section currently being read. */
-function useActiveHeading(ids) {
-  const [active, setActive] = useState(ids[0] ?? null)
-
-  useEffect(() => {
-    const nodes = ids.map(id => document.getElementById(id)).filter(Boolean)
-    if (!nodes.length) return
-    const observer = new IntersectionObserver(
-      entries => {
-        const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        if (visible[0]) setActive(visible[0].target.id)
-      },
-      { rootMargin: '-80px 0px -65% 0px' },
-    )
-    nodes.forEach(node => observer.observe(node))
-    return () => observer.disconnect()
-  }, [ids])
-
-  return active
-}
-
 export default function BlogPost() {
   const { slug } = useParams()
   const post = getPost(slug)
@@ -72,8 +52,6 @@ export default function BlogPost() {
   const articleRef = useRef(null)
 
   const html = useMemo(() => (post ? renderMarkdown(post.body) : ''), [post])
-  const headingIds = useMemo(() => post?.headings.map(h => h.id) ?? [], [post])
-  const activeId = useActiveHeading(headingIds)
 
   if (!post) return <NotFound />
 
@@ -124,26 +102,7 @@ export default function BlogPost() {
       <Container className="py-16 md:py-20">
         <div className="mx-auto grid max-w-[1040px] gap-12 lg:grid-cols-[200px_1fr]">
           {post.headings.length > 1 && (
-            <nav aria-label="On this page" className="hidden lg:block">
-              <div className="sticky top-[calc(var(--nav-h)+32px)]">
-                <p className="t-label mb-3">On this page</p>
-                <ul className="space-y-1 border-l border-hairline">
-                  {post.headings.map(h => (
-                    <li key={h.id}>
-                      <a
-                        href={`#${h.id}`}
-                        aria-current={activeId === h.id ? 'location' : undefined}
-                        className={`-ml-px block border-l py-1.5 pl-4 text-[13.5px] leading-snug no-underline transition-colors ${
-                          activeId === h.id ? 'border-fg font-medium text-fg' : 'border-transparent text-fg-3 hover:text-fg'
-                        }`}
-                      >
-                        {h.text}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </nav>
+            <TableOfContents headings={post.headings} className="hidden lg:block" />
           )}
 
           <article
