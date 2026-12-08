@@ -10,7 +10,6 @@ numpy
 python-docx
 requests
 pypdf
-jspdf
 pytest
 supabase
 email-validator
