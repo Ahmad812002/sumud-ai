@@ -11,7 +11,7 @@ class DuplicateDocumentError(DocumentError): pass
 class UnsupportedFileTypeError(DocumentError): pass
 class EmptyFileError(DocumentError): pass
 class DocumentReadError(DocumentError): pass
-
+class DocumentNotFoundError(DocumentError): pass
 # input and users
 class InvalidInputError(SumudError): pass
 class UserAlreadyExistsError(SumudError): pass

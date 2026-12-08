@@ -59,6 +59,7 @@ STATUS_MAP = {
     exceptions.ConfigurationError: 500,
     exceptions.UserAlreadyExistsError: 409,
     exceptions.DatabaseError: 503,
+    exceptions.DocumentNotFoundError: 404,
 
 }
 
