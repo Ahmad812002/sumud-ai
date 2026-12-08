@@ -1,6 +1,6 @@
 from clients.supabase_client import get_supabase
 import exceptions, uuid
-from postgrest.exceptions import APIError
+from models.document_status import DocumentStatus
 
 
 """Supabase (Postgres) access for the documents table.
