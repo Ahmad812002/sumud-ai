@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { scrollBehavior } from '../lib/motion'
 import { ArrowUp, RotateCcw } from 'lucide-react'
 import { streamChatWithAi } from '../services/api'
 import Button from '../components/ui/Button'
@@ -49,7 +50,7 @@ export default function Chat() {
       // storage full or blocked: the conversation still works for this visit
     }
     const list = listRef.current
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: scrollBehavior() })
   }, [messages])
 
   // Composer grows with its content, up to about six lines.
@@ -208,7 +209,7 @@ export default function Chat() {
             type="submit"
             disabled={loading || !input.trim()}
             aria-label="Send message"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fg text-bg transition-[opacity,transform] duration-150 active:scale-95 disabled:opacity-30"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fg text-bg transition-[opacity,transform] duration-150 ease-[var(--ease-out)] active:scale-95 disabled:opacity-30"
           >
             <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />
           </button>

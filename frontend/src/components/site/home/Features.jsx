@@ -178,16 +178,16 @@ export default function Features() {
       intro="One upload powers scoring, writing and answers. The more you add, the sharper it gets."
       className="bg-sunken"
     >
-      <div ref={gridRef} className="grid gap-4 md:grid-cols-6 md:gap-5">
+      <div ref={gridRef} className="grid gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-6">
         <Tile
-          className="md:col-span-4 md:row-span-2"
+          className="md:col-span-2 lg:col-span-4 lg:row-span-2"
           title="An honest fit score, not a pep talk"
           body="Paste any job post. Sumud scores it against a fixed rubric and only counts a skill if it is actually in your documents. Gaps are listed, not hidden."
         >
           <ScorerVisual active={active} />
         </Tile>
         <Tile
-          className="md:col-span-2"
+          className="lg:col-span-2"
           delay={60}
           title="Letters in the right register"
           body="A German job post gets a German-standard letter. You edit it, then export a PDF."
@@ -195,7 +195,7 @@ export default function Features() {
           <LetterVisual active={active} />
         </Tile>
         <Tile
-          className="md:col-span-2"
+          className="lg:col-span-2"
           delay={120}
           title="Ask your own career"
           body="Chat answers come from your files and name the document they came from."
@@ -203,7 +203,7 @@ export default function Features() {
           <ChatVisual active={active} />
         </Tile>
         <Tile
-          className="md:col-span-3"
+          className="lg:col-span-3"
           delay={60}
           title="Upload what you already have"
           body="CVs, old letters, project write-ups, certificates. The same file is never stored twice."
@@ -211,7 +211,7 @@ export default function Features() {
           <DocsVisual active={active} />
         </Tile>
         <Tile
-          className="md:col-span-3"
+          className="lg:col-span-3"
           delay={120}
           title="Preferences, set once"
           body="Tell Sumud what you want from a job. It is weighed in every score automatically."

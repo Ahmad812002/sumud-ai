@@ -23,17 +23,17 @@ export default function FinalCta() {
         >
           <div className="hero-backdrop inset-0" />
 
-          <Floater className="hidden md:block md:left-[6%] md:top-[22%]" depth={22} enter={0} bob={{ dur: '7s', rot: '-2deg' }}>
+          <Floater className="hidden lg:block lg:left-[6%] lg:top-[22%]" depth={22} enter={0} bob={{ dur: '7s', rot: '-2deg' }}>
             <span className="chip h-10 bg-surface px-4 text-[14px] text-fg shadow-[inset_0_0_0_1px_var(--hairline),var(--elev-md)]">
               <FileText size={15} className="text-brand-red" aria-hidden="true" /> CV_2026.pdf
             </span>
           </Floater>
-          <Floater className="hidden md:block md:bottom-[18%] md:left-[11%]" depth={30} enter={120} bob={{ dur: '6s', delay: '-2s', rot: '1.5deg' }}>
+          <Floater className="hidden lg:block lg:bottom-[18%] lg:left-[11%]" depth={30} enter={120} bob={{ dur: '6s', delay: '-2s', rot: '1.5deg' }}>
             <span className="chip chip-green h-10 px-4 text-[14px] shadow-[var(--elev-md)]">
               <Sparkle size={14} aria-hidden="true" /> 87 · Strong fit
             </span>
           </Floater>
-          <Floater className="hidden md:block md:right-[7%] md:top-[26%]" depth={26} enter={240} bob={{ dur: '8s', delay: '-4s', rot: '2deg' }}>
+          <Floater className="hidden lg:block lg:right-[7%] lg:top-[26%]" depth={26} enter={240} bob={{ dur: '8s', delay: '-4s', rot: '2deg' }}>
             <span className="chip h-10 bg-surface px-4 text-[14px] text-fg shadow-[inset_0_0_0_1px_var(--hairline),var(--elev-md)]">
               <Check size={15} className="text-brand-green" aria-hidden="true" /> Letter ready
             </span>

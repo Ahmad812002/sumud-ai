@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
+import { scrollBehavior } from '../lib/motion'
 import { Check, Copy, Download, Minus, PenLine, Sparkle } from 'lucide-react'
 import { scoreJob, generateCoverLetter } from '../services/api'
-import { generateCoverLetterPDF } from '../utils/generatePDF.js'
 import AppPage, { Spinner } from '../components/app/AppPage'
 import Button from '../components/ui/Button'
 import ScoreRing from '../components/ui/ScoreRing'
@@ -114,12 +114,27 @@ export default function JobScorer() {
       const letter = res.data
       setCoverLetter(letter)
       setEditableLetter(`${letter.opening}\n\n${letter.middle}\n\n${letter.soft_skills}\n\n${letter.closing}`)
-      requestAnimationFrame(() => letterRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      requestAnimationFrame(() => letterRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }))
     } catch (err) {
       console.error(err)
       toast({ tone: 'error', title: 'Couldn’t write the cover letter', description: errorDetail(err, 'Try again in a moment.') })
     } finally {
       setLoadingCover(false)
+    }
+  }
+
+  // The PDF library is large (~400 KB), so it loads only when someone downloads.
+  const [pdfLoading, setPdfLoading] = useState(false)
+  const downloadPdf = async () => {
+    setPdfLoading(true)
+    try {
+      const { generateCoverLetterPDF } = await import('../utils/generatePDF.js')
+      generateCoverLetterPDF(editableLetter, jobDescription)
+    } catch (err) {
+      console.error(err)
+      toast({ tone: 'error', title: 'Couldn’t create the PDF', description: 'Copy the text instead, or try again.' })
+    } finally {
+      setPdfLoading(false)
     }
   }
 
@@ -223,8 +238,8 @@ export default function JobScorer() {
             <Button variant="secondary" onClick={copyLetter}>
               <Copy aria-hidden="true" /> Copy text
             </Button>
-            <Button onClick={() => generateCoverLetterPDF(editableLetter, jobDescription)}>
-              <Download aria-hidden="true" /> Download PDF
+            <Button onClick={downloadPdf} disabled={pdfLoading} aria-busy={pdfLoading}>
+              {pdfLoading ? <Spinner /> : <Download aria-hidden="true" />} Download PDF
             </Button>
           </div>
         </section>

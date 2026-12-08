@@ -296,15 +296,11 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 24px); }
 
   /* ---------- Hero stage: floating objects ----------
    * Each object has two layers so their transforms never fight:
-   *   .float-obj   follows the pointer (parallax, depth from --depth)
+   *   .float-obj   follows the pointer (transform set per object from data-depth)
    *   .float-bob   idles up and down on its own period
    */
 
-  .hero-stage {
-    --mx: 0;
-    --my: 0;
-    position: relative;
-  }
+  .hero-stage { position: relative; }
 
   .hero-backdrop {
     position: absolute;
@@ -319,11 +315,7 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 24px); }
   .float-obj {
     position: absolute;
     z-index: 2;
-    transform: translate3d(
-      calc(var(--mx) * var(--depth, 10) * 1px),
-      calc(var(--my) * var(--depth, 10) * 1px),
-      0
-    );
+    /* transform is set per object by usePointerParallax; this only smooths it */
     transition: transform 900ms var(--ease-out);
     will-change: transform;
   }

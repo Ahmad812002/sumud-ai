@@ -81,9 +81,14 @@ export function useTypewriter(text, active, { cps = 38, delay = 1200 } = {}) {
   return text.slice(0, count)
 }
 
+/** 'auto' when the user asked for reduced motion, otherwise 'smooth'. For scrollTo / scrollIntoView. */
+export const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth')
+
 /**
- * Pointer parallax: writes --mx / --my (-1..1) on `stageRef` while the pointer
- * moves over `areaRef`. Each object turns that into its own offset with --depth.
+ * Pointer parallax: while the pointer moves over `areaRef`, each [data-depth]
+ * object inside `stageRef` is offset by depth x pointer position (-1..1).
+ * Transforms are written on the objects themselves (not a CSS variable on the
+ * parent), so a pointer move restyles only the handful of moving elements.
  * Mouse and trackpad only; touch and reduced motion get a still scene.
  */
 export function usePointerParallax(areaRef, stageRef) {
@@ -94,11 +99,13 @@ export function usePointerParallax(areaRef, stageRef) {
     const stage = stageRef.current
     if (!area || !stage || !finePointer() || prefersReducedMotion()) return
 
+    const objects = [...stage.querySelectorAll('[data-depth]')].map(el => ({ el, depth: Number(el.dataset.depth) || 0 }))
     const set = (x, y) => {
       cancelAnimationFrame(frame.current)
       frame.current = requestAnimationFrame(() => {
-        stage.style.setProperty('--mx', x.toFixed(3))
-        stage.style.setProperty('--my', y.toFixed(3))
+        for (const { el, depth } of objects) {
+          el.style.transform = `translate3d(${(x * depth).toFixed(2)}px, ${(y * depth).toFixed(2)}px, 0)`
+        }
       })
     }
     const onMove = e => {

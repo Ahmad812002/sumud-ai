@@ -63,7 +63,7 @@ export default function HeroStage({ areaRef }) {
   return (
     <div
       ref={stageRef}
-      className="hero-stage mx-auto mt-14 w-full max-w-[1120px] md:mt-20 md:h-[620px]"
+      className="hero-stage mx-auto mt-14 w-full max-w-[1120px] lg:mt-20 lg:h-[620px]"
       data-paused={!inView}
       role="img"
       aria-label="Preview of Sumud: a Frontend Engineer job scored 87 out of 100, a strong fit, with the matching strengths listed and a cover letter being drafted."
@@ -71,12 +71,12 @@ export default function HeroStage({ areaRef }) {
       <div className="hero-backdrop" />
 
       {/* Centre: the product. Static position on mobile, floating on desktop. */}
-      <Floater className="relative mx-auto w-fit md:absolute md:left-1/2 md:top-6 md:-translate-x-1/2" depth={6} enter={250} bob={{ dur: '9s', amp: '4px', rot: '0deg' }}>
+      <Floater className="relative mx-auto w-fit lg:absolute lg:left-1/2 lg:top-6 lg:-translate-x-1/2" depth={6} enter={250} bob={{ dur: '9s', amp: '4px', rot: '0deg' }}>
         <FitCard active={seen} />
       </Floater>
 
       {/* Your documents, already indexed */}
-      <Floater className="hidden md:block md:left-[2%] md:top-[70px]" depth={24} enter={500} bob={{ dur: '7s', rot: '-1.2deg' }}>
+      <Floater className="hidden lg:block lg:left-[2%] lg:top-[70px]" depth={24} enter={500} bob={{ dur: '7s', rot: '-1.2deg' }}>
         <div className="float-card w-[232px] p-4">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-brand-red-soft text-brand-red">
@@ -93,7 +93,7 @@ export default function HeroStage({ areaRef }) {
         </div>
       </Floater>
 
-      <Floater className="hidden md:block md:left-[7%] md:top-[350px]" depth={14} enter={650} bob={{ dur: '8s', delay: '-3s', rot: '0.8deg' }}>
+      <Floater className="hidden lg:block lg:left-[7%] lg:top-[350px]" depth={14} enter={650} bob={{ dur: '8s', delay: '-3s', rot: '0.8deg' }}>
         <div className="float-card w-[250px] p-4">
           <p className="t-label">Job posting</p>
           <p className="mt-2 text-[14px] font-semibold text-fg">Frontend Engineer</p>
@@ -106,7 +106,7 @@ export default function HeroStage({ areaRef }) {
       </Floater>
 
       {/* The letter, writing itself */}
-      <Floater className="hidden md:block md:right-[1%] md:top-[48px]" depth={20} enter={750} bob={{ dur: '7.5s', delay: '-1.5s', rot: '1deg' }}>
+      <Floater className="hidden lg:block lg:right-[1%] lg:top-[48px]" depth={20} enter={750} bob={{ dur: '7.5s', delay: '-1.5s', rot: '1deg' }}>
         <div className="float-card w-[270px] p-4">
           <div className="flex items-center justify-between">
             <p className="t-label">Cover letter</p>
@@ -119,13 +119,13 @@ export default function HeroStage({ areaRef }) {
         </div>
       </Floater>
 
-      <Floater className="hidden md:block md:right-[8%] md:top-[360px]" depth={30} enter={900} bob={{ dur: '6s', delay: '-2s', amp: '10px', rot: '-1deg' }}>
+      <Floater className="hidden lg:block lg:right-[8%] lg:top-[360px]" depth={30} enter={900} bob={{ dur: '6s', delay: '-2s', amp: '10px', rot: '-1deg' }}>
         <span className="chip chip-green h-9 px-3.5 text-[13.5px] shadow-[var(--elev-md)]">
           <MapPin size={14} aria-hidden="true" /> Hybrid · matches your preferences
         </span>
       </Floater>
 
-      <Floater className="hidden lg:block lg:left-[26%] lg:top-[540px]" depth={34} enter={1050} bob={{ dur: '6.5s', delay: '-4s', amp: '9px', rot: '1.5deg' }}>
+      <Floater className="hidden xl:block xl:left-[26%] xl:top-[540px]" depth={34} enter={1050} bob={{ dur: '6.5s', delay: '-4s', amp: '9px', rot: '1.5deg' }}>
         <span className="chip h-9 bg-surface px-3.5 text-[13.5px] shadow-[inset_0_0_0_1px_var(--hairline),var(--elev-md)]">
           <FileText size={14} aria-hidden="true" /> Portfolio.md added
         </span>

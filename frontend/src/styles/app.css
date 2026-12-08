@@ -109,11 +109,12 @@
   /* Toasts enter from below; leaving is quicker than arriving. */
   .toast {
     pointer-events: auto;
-    transition: opacity 140ms ease, transform 140ms var(--ease-out);
+    transition: opacity 140ms ease; /* reduced motion: fade only */
   }
-  .toast[data-leaving="true"] { opacity: 0; transform: translateY(6px) scale(0.98); }
+  .toast[data-leaving="true"] { opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .toast { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+    .toast[data-leaving="true"] { transform: translateY(6px) scale(0.98); transition-duration: 140ms; }
     @starting-style { .toast { opacity: 0; transform: translateY(12px) scale(0.98); } }
   }
 

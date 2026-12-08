@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import Wordmark from '../ui/Wordmark'
@@ -18,6 +18,7 @@ const linkFor = to => (to.includes('#') ? Link : NavLink)
 export default function SiteNav() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuButtonRef = useRef(null)
 
   // The bar gains a frosted background once content starts to slide under it.
   useEffect(() => {
@@ -30,7 +31,11 @@ export default function SiteNav() {
   // Close the mobile menu on Escape; links close it when tapped.
   useEffect(() => {
     if (!menuOpen) return
-    const onKey = e => e.key === 'Escape' && setMenuOpen(false)
+    const onKey = e => {
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButtonRef.current?.focus() // focus would otherwise fall to <body> when the menu unmounts
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [menuOpen])
@@ -56,6 +61,7 @@ export default function SiteNav() {
             Open app
           </Button>
           <button
+            ref={menuButtonRef}
             type="button"
             className="grid h-11 w-11 place-items-center rounded-[var(--r-md)] text-fg md:hidden"
             aria-expanded={menuOpen}

@@ -156,3 +156,17 @@ Each phase is a reviewable commit; screenshots for design review after phases 1,
 4. **Base branch**: build on top of `feature/frontend-themes-chat-streaming`, so streaming chat and its `data-theme` / `sumud-theme` mechanism are kept. The new tokens extend its CSS variables instead of replacing them.
 
 Still needed from the team: photos/bios for the About page, a real contact address, GitHub/social links, and any pricing or waitlist plan.
+
+## 10. QA results (Phase 5, 8 Dec 2026)
+
+Checked on every public and app page, at 375, 768, 1024, 1280 and 1440px, light and dark (app).
+
+| Area | Result |
+|---|---|
+| Accessibility (scripted) | One `h1` per page, no skipped heading levels, every link/button named, every field labelled, no duplicate ids, all text at or above WCAG AA contrast (lowest: 6.3:1 in the dark band) |
+| Keyboard | Skip link first on Tab, visible 2px focus ring everywhere, mobile menu closes on Escape and returns focus to its button |
+| Layout | No horizontal scroll at any width; hero floating objects and CTA chips start at 1024px (they covered content on tablets); feature tiles pair up 2×2 on tablets |
+| Motion | Audited against `review-animations` standards: no `ease-in`, no `scale(0)`, no `transition: all`; parallax writes transforms per object instead of a parent CSS variable; JS smooth scrolling and toasts respect reduced motion |
+| Performance | Job Scorer chunk 407 KB → 8 KB (PDF library loads on download); Markdown renderer only on blog articles; app and secondary pages lazy-loaded |
+
+Not covered: Lighthouse (no runner in this environment), real backend responses (results checked with stubbed data until `.env` keys exist), screen-reader testing with NVDA/VoiceOver, and reduced motion emulated only by code review.
