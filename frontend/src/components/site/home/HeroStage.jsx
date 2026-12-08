@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import { Check, FileText, MapPin, Minus, PenLine, Sparkle } from 'lucide-react'
 import Floater from './Floater'
-import ScoreRing from './ScoreRing'
-import { useInView, usePointerParallax, useTypewriter } from './motion'
+import ScoreRing from '../../ui/ScoreRing'
+import { useInView, usePointerParallax, useTypewriter } from '../../../lib/motion'
 
 const strengths = ['4 years of React and TypeScript', 'Led a design-system migration', 'Fluent English, B2 German']
 const letter = 'Dear Northwind team, three years ago I rebuilt a checkout flow that 40,000 people use every week…'

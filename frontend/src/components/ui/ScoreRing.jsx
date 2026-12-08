@@ -1,10 +1,16 @@
-import { useCountUp } from './motion'
+import { useCountUp } from '../../lib/motion'
+
+const tones = {
+  green: 'var(--brand-green)',
+  ink: 'var(--fg)',
+  red: 'var(--brand-red)',
+}
 
 /**
  * Circular fit score. The arc and the number animate together once `active`.
- * Colour follows the app's scorer: green for a strong fit.
+ * The number is always shown, so colour is never the only signal.
  */
-export default function ScoreRing({ score, active, size = 88, stroke = 7 }) {
+export default function ScoreRing({ score, active, size = 88, stroke = 7, tone = 'green' }) {
   const value = useCountUp(score, active)
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
@@ -20,14 +26,19 @@ export default function ScoreRing({ score, active, size = 88, stroke = 7 }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--brand-green)"
+          stroke={tones[tone] ?? tones.green}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
         />
       </svg>
-      <span className="tnum absolute font-display text-[28px] font-semibold tracking-[-0.04em] text-fg">{value}</span>
+      <span
+        className="tnum absolute font-display font-semibold tracking-[-0.04em] text-fg"
+        style={{ fontSize: Math.round(size * 0.32) }}
+      >
+        {value}
+      </span>
     </div>
   )
 }

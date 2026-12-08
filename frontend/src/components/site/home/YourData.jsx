@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { BookOpenText, Code2, Database, FileText, KeyRound, PenLine } from 'lucide-react'
 import Reveal from '../../ui/Reveal'
 import { Container } from '../../ui/Layout'
-import { useInView } from './motion'
+import { useInView } from '../../../lib/motion'
 
 /* The one dark band on the page: a deliberate change of pace for the
    "how it actually works" moment. */

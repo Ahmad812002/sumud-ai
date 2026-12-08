@@ -43,12 +43,15 @@ export function generateCoverLetterPDF(coverLetter, jobDescription){
 
 
     // ── Cover Letter Sections ───────────────────────────────
-    const sections = [
-        { label: null, content: coverLetter.opening },
-        { label: null, content: coverLetter.middle },
-        { label: null, content: coverLetter.gap },
-        { label: null, content: coverLetter.closing },
-    ]
+    // Accepts the edited letter text (paragraphs separated by blank lines), so what
+    // the user downloads is exactly what they see. A letter object still works.
+    const paragraphs = typeof coverLetter === 'string'
+        ? coverLetter.split(/\n\s*\n/)
+        : [coverLetter.opening, coverLetter.middle, coverLetter.soft_skills ?? coverLetter.gap, coverLetter.closing]
+    const sections = paragraphs
+        .map(text => (text ?? '').trim())
+        .filter(Boolean)
+        .map(content => ({ label: null, content }))
 
     doc.setTextColor(26, 26, 26)
     doc.setFontSize(11)

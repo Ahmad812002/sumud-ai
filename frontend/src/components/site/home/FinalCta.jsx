@@ -3,7 +3,7 @@ import { Check, FileText, Sparkle } from 'lucide-react'
 import Button from '../../ui/Button'
 import { Container } from '../../ui/Layout'
 import Floater from './Floater'
-import { useInView, usePointerParallax } from './motion'
+import { useInView, usePointerParallax } from '../../../lib/motion'
 
 /* Closing band: the hero's floating objects return, small and quiet,
    around the one action the page has been building towards. */

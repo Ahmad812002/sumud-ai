@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { Check, FileText, Minus, Quote } from 'lucide-react'
 import Reveal from '../../ui/Reveal'
 import { Section } from '../../ui/Layout'
-import { useInView } from './motion'
+import { useInView } from '../../../lib/motion'
 
 /* Every tile shows a small, true piece of the product instead of an icon.
    Copy only claims what the backend actually does (see config/prompts.py). */
