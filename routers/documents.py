@@ -1,15 +1,14 @@
-import ntpath, exceptions, uuid
+import ntpath
 
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from business_logic import embeddings_logic
-from data_access.db import get_embeddings_collection, get_records
+from data_access.db import get_embeddings_collection
 import os, shutil, asyncio
 from utils.fingerprint import generate_fingerprint
-from data_access.embeddings import is_document_exists
-from config.settings import ALLOWED_EXTENSIONS
-from pathlib import Path
+from business_logic.documents_logic import save_document, get_documents, file_validation, prepare_file
+import uuid
 
 
 
@@ -20,58 +19,32 @@ class IngestRequest(BaseModel):
 
 @router.get("/get_documents")
 def get_documents():
-    try:
-        return get_records()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error occurred while retrieving documents: {str(e)}")
+    return get_documents()
 
+# it will not be used
 @router.get("/get_records_count")
 def get_documents_count():
-    try:
-        return get_embeddings_collection().count()
-    except Exception as e:
-        print("Error occurred while retrieving documents count:", e)
-        raise HTTPException(status_code=500, detail=f"Error occurred while retrieving documents: {str(e)}")
-
+    return get_embeddings_collection().count()
 
 @router.post("/ingest_document")
-async def ingest_document(file: UploadFile = File(...)):
-    safe_name = ntpath.basename(file.filename or "")
-    ext = Path(safe_name).suffix.lower()
-
-    if ext not in ALLOWED_EXTENSIONS:
-        raise exceptions.UnsupportedFileTypeError(f"Unsupported file type: {ext or 'none'}")
-
-    os.makedirs("temporary", exist_ok=True)
-    os.makedirs("knowledge_base", exist_ok=True)
-
-    temp_path = Path("temporary") / f"{uuid.uuid4()}{ext}"
-
+def ingest_document(file: UploadFile = File(...)):
+    # to prepare file fields (path, name, binary file)
+    file_obj = prepare_file(file)
     try:
-        with open(temp_path, "wb") as buffer:
-            await asyncio.to_thread(shutil.copyfileobj,file.file, buffer)
 
-        # to generate a fingerprint to each file, so that we can check if the document is already ingested or not.
-        fingerprint = await asyncio.to_thread(generate_fingerprint, temp_path)
-        if await asyncio.to_thread(is_document_exists, fingerprint):
-            raise exceptions.DuplicateDocumentError(f"{safe_name} is already ingested")
-
-        # updated how endpoint receive a response
-        count = await asyncio.to_thread(
-            embeddings_logic.process_before_store_embedding,
-            temp_path, safe_name, fingerprint, "document",
-        )
+        fingerprint = generate_fingerprint(file_obj['path'])
+        # user_id = get_current_user_id()
+        res = save_document(uuid.UUID("05274256-5dad-471e-9959-7194a09a800a"), file_obj['name'], fingerprint)
         
-
-        await asyncio.to_thread(shutil.move, temp_path, Path("knowledge_base") / f"{fingerprint}{ext}")
-        
-
+        if(res):
+            embeddings_logic.process_before_store_embedding(file_obj['path'] , file_obj['name'], fingerprint, "document")
+        # no counter is returned (no need to count the chunks)
         return JSONResponse(status_code=201, content={
             "message": "Document ingested successfully",
-            "chunks_stored": count,
+            "document": res
         })
     finally:
-        temp_path.unlink(missing_ok=True)
+        os.remove(file_obj['path'])
 
 @router.get("/get_cv")
 def get_cv():

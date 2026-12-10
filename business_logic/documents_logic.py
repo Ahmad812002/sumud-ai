@@ -1,18 +1,17 @@
-import uuid
-
-import exceptions
+import exceptions, tempfile, shutil, ntpath
 from data_access import supabase_db
 from utils.fingerprint import generate_fingerprint
 from models.document_status import DocumentStatus
+from config.settings import ALLOWED_EXTENSIONS
+from pathlib import Path
+from fastapi import File, UploadFile
+from business_logic.embeddings_logic import process_before_store_embedding
 
 
-def save_document(user_id, file_path) -> dict:
+def save_document(user_id, file_name, fingerprint) -> dict:
     """Stores a document in the Supabase database."""
-    if(user_id is None or file_path is None):
-        raise exceptions.InvalidInputError("To store a document all parameters must be provided and not None")
-    fingerprint = generate_fingerprint(file_path)
        
-    res = supabase_db.store_document(user_id, fingerprint, file_path, DocumentStatus.READY)
+    res = supabase_db.store_document(user_id, fingerprint, file_name, DocumentStatus.READY)
 
     return res
 
@@ -39,3 +38,24 @@ def get_document_by_id(document_id, user_id) -> dict | None:
     res = supabase_db.get_document_by_id(document_id, user_id)
 
     return res
+
+def file_validation(file_name):
+    if(file_name == ""):
+        raise exceptions.InvalidInputError("To store a document all parameters must be provided and not None")
+    ext = Path(file_name).suffix.lower()
+    
+    if ext not in ALLOWED_EXTENSIONS:
+        raise exceptions.UnsupportedFileTypeError(f"Unsupported file type: {ext or 'none'}")
+    return ext
+
+def prepare_file(file):
+    safe_name = ntpath.basename(file.filename or "")
+    ext = file_validation(safe_name)
+
+    with tempfile.NamedTemporaryFile(mode="w+b", suffix=ext, delete=False) as binary_file:
+        shutil.copyfileobj(file.file, binary_file)
+
+    return { "file": binary_file, "name": safe_name, 'path':binary_file.name }
+
+    
+        

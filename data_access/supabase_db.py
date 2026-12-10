@@ -26,7 +26,7 @@ def store_document(user_id: uuid.UUID, fingerprint: str, file_name: str, status:
         if(e.code == "23505"):  # Unique violation
             raise exceptions.DuplicateDocumentError("Document already exists", details={"user_id": str(user_id), "fingerprint": fingerprint}) from e
         else:
-            raise exceptions.DatabaseError("Failed to store document", details={"user_id": str(user_id)}) from e
+            raise exceptions.DatabaseError("Failed to store document", details={"user_id": str(user_id), "error": e.message}) from e
     except Exception as e:
         raise exceptions.DatabaseError("Failed to store document", details={"user_id": str(user_id)}) from e
     return res.data[0]
