@@ -90,6 +90,7 @@ export const streamChatWithAi = async (message, onDelta, onDone, onError) => {
 export const getDocuments = () => {
     return api.get('/get_documents')
 }
+// it will not be used
 export const getRecordsCount  = () =>{
     return api.get('/get_records_count')
 }
