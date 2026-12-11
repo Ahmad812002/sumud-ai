@@ -107,6 +107,7 @@ export const ingestDocument = (file) => {
     const formData = new FormData()
     formData.append('file', file)
     
+    // it return document object, res['id] to access it's id
     return api.post('/ingest_document', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
     })
