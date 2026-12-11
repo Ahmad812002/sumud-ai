@@ -16,7 +16,7 @@ def ingest_document(user_id, file_name, file_path) -> dict:
     try:
         process_before_store_embedding(file_path , file_name, fingerprint, "document")
         update_document_status(row['id'], user_id, DocumentStatus.READY)
-    except Exception as e:
+    except Exception:
         update_document_status(row['id'], user_id, DocumentStatus.FAILED)
         raise
     return row
