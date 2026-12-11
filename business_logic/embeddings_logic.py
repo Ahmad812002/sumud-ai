@@ -1,5 +1,5 @@
 import exceptions
-from data_access.embeddings import search_embedding, store_embeddings, get_embeddings_collection
+from data_access.embeddings import search_embedding, store_embeddings
 from data_access import document_reader
 from clients.embedding_client import get_embeddings
 from config.settings import THRESHOLD, DEFAULT_N_RESULTS, CHUNK_SIZE, OVERLAP_SIZE
@@ -23,6 +23,7 @@ def find_relevant_chunks(query_vector: str, n_results=DEFAULT_N_RESULTS, thresho
 def process_before_store_embedding(file_path, file_name, fingerprint, _type):
     text_document = document_reader.read_document(file_path)
     if(text_document.strip() == ""):
+        
         raise exceptions.EmptyFileError("The file is empty")
         
     chunks = chunk_text(text_document)

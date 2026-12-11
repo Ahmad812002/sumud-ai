@@ -1,4 +1,4 @@
-import ntpath
+import ntpath, uuid
 
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel 
@@ -7,9 +7,9 @@ from business_logic import embeddings_logic
 from data_access.db import get_embeddings_collection
 import os, shutil, asyncio
 from utils.fingerprint import generate_fingerprint
-from business_logic.documents_logic import save_document, get_documents, file_validation, prepare_file
-import uuid
-
+from business_logic.documents_logic import get_documents, prepare_file, update_document_status
+from models.document_status import DocumentStatus
+from business_logic import documents_logic
 
 
 router = APIRouter()
@@ -30,21 +30,14 @@ def get_documents_count():
 def ingest_document(file: UploadFile = File(...)):
     # to prepare file fields (path, name, binary file)
     file_obj = prepare_file(file)
+    user_id = uuid.UUID("05274256-5dad-471e-9959-7194a09a800a") # should be get_current_user_id()
     try:
-
-        fingerprint = generate_fingerprint(file_obj['path'])
-        # user_id = get_current_user_id()
-        res = save_document(uuid.UUID("05274256-5dad-471e-9959-7194a09a800a"), file_obj['name'], fingerprint)
-        
-        if(res):
-            embeddings_logic.process_before_store_embedding(file_obj['path'] , file_obj['name'], fingerprint, "document")
-        # no counter is returned (no need to count the chunks)
-        return JSONResponse(status_code=201, content={
-            "message": "Document ingested successfully",
-            "document": res
-        })
+        row = documents_logic.ingest_document(user_id, file_obj['name'], file_obj['path'])
     finally:
         os.remove(file_obj['path'])
+
+    # no counter is returned (no need to count the chunks)
+    return JSONResponse(status_code=201, content={ "document": row })
 
 @router.get("/get_cv")
 def get_cv():

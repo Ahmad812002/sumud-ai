@@ -1,19 +1,25 @@
 import exceptions, tempfile, shutil, ntpath
 from data_access import supabase_db
-from utils.fingerprint import generate_fingerprint
 from models.document_status import DocumentStatus
 from config.settings import ALLOWED_EXTENSIONS
 from pathlib import Path
-from fastapi import File, UploadFile
-from business_logic.embeddings_logic import process_before_store_embedding
+from embeddings_logic import process_before_store_embedding
+from exceptions import DatabaseError
+from utils.fingerprint import generate_fingerprint
 
 
-def save_document(user_id, file_name, fingerprint) -> dict:
+def ingest_document(user_id, file_name, file_path) -> dict:
     """Stores a document in the Supabase database."""
-       
-    res = supabase_db.store_document(user_id, fingerprint, file_name, DocumentStatus.READY)
+    fingerprint = generate_fingerprint(file_path)
+    row = supabase_db.store_document(user_id, fingerprint, file_name, DocumentStatus.PROCESSING)
 
-    return res
+    try:
+        process_before_store_embedding(file_path , file_name, fingerprint, "document")
+        update_document_status(row['id'], user_id, DocumentStatus.READY)
+    except Exception as e:
+        update_document_status(row['id'], user_id, DocumentStatus.FAILED)
+        raise
+    return row
 
 def delete_document(document_id, user_id) -> dict | None:
     """Deletes a document from the Supabase database."""
@@ -57,5 +63,9 @@ def prepare_file(file):
 
     return { "file": binary_file, "name": safe_name, 'path':binary_file.name }
 
-    
+def update_document_status(document_id, user_id, new_status):
+    """Wraper to update the status of a document in the 'documents' table in Supabase."""
+
+    res = supabase_db.update_document_status(document_id, user_id, new_status)
+    return res if res else None
         
