@@ -51,7 +51,7 @@ export default function Settings() {
         try {
             const res = await ingestDocument(file)
             
-            if(res.data?.message?.includes("ingested successfully")){
+            if(res.status_code = 201){
                 setMessage(`✓ ${file.name} ingested successfully`)
                 const res = await getRecordsCount()
                 setCount(res.data)
