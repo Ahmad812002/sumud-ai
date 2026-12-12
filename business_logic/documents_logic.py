@@ -4,12 +4,12 @@ from models.document_status import DocumentStatus
 from config.settings import ALLOWED_EXTENSIONS
 from pathlib import Path
 from embeddings_logic import process_before_store_embedding
-from exceptions import DatabaseError
 from utils.fingerprint import generate_fingerprint
 
 
 def ingest_document(user_id, file_name, file_path) -> dict:
     """Stores a document in the Supabase database."""
+    
     fingerprint = generate_fingerprint(file_path)
     row = supabase_db.store_document(user_id, fingerprint, file_name, DocumentStatus.PROCESSING)
 
