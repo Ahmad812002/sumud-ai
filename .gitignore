@@ -41,3 +41,8 @@ node_modules/
 routers/__pycache__/
 utils/__pycache__/
 data_access/chroma.sqlite3
+
+# macOS / local data / personal files
+.DS_Store
+chroma_data/
+temporary/

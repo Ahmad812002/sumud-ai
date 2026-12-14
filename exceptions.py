@@ -15,6 +15,9 @@ class DocumentReadError(DocumentError): pass
 # input and users
 class InvalidInputError(SumudError): pass
 class UserAlreadyExistsError(SumudError): pass
+class AuthenticationError(SumudError): pass   # account exists, wrong password
+class UserNotFoundError(SumudError): pass     # no account with this email (new function in supabase db)
+class InvalidTokenError(SumudError): pass # check for expired user Token 
 
 # our own infrastructure
 class VectorStoreError(SumudError): pass
