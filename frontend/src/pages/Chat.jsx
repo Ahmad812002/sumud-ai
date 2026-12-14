@@ -1,147 +1,223 @@
-import { useState, useEffect, useRef } from "react"
-import { chatWithAi } from "../services/api"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { scrollBehavior } from '../lib/motion'
+import { ArrowUp, RotateCcw } from 'lucide-react'
+import { streamChatWithAi } from '../services/api'
+import Button from '../components/ui/Button'
+import { useToast } from '../components/app/toast-context'
 
-function Spinner() {
-    return (
-        <div className="flex items-center gap-2 px-4 py-2">
-            <div className="w-5 h-5 border-4 border-[#C8102E] border-t-transparent rounded-full animate-spin" />
-            <span className="text-[#A0A0A0] text-sm">Thinking...</span>
-        </div>
-    )
+const GREETING = { role: 'assistant', content: 'Hello! How can I help with your job search today?' }
+const STORAGE_KEY = 'chat_history'
+const SUGGESTIONS = [
+  'Which of my projects best shows leadership?',
+  'Summarise my experience in three sentences.',
+  'What should I highlight for a frontend role?',
+]
+
+function readHistory() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? JSON.parse(saved) : [GREETING]
+  } catch {
+    return [GREETING]
+  }
+}
+
+function TypingDots() {
+  return (
+    <span className="inline-flex items-center gap-1 py-1" aria-label="Sumud is thinking">
+      {[0, 1, 2].map(i => (
+        <span key={i} className="typing-dot h-1.5 w-1.5 rounded-full bg-fg-3" />
+      ))}
+    </span>
+  )
 }
 
 export default function Chat() {
-    const bottomRef = useRef(null)
-    const [input, setInput] = useState('')
-    const [loading, setLoading] = useState(false)
+  const id = useId()
+  const { toast } = useToast()
+  const listRef = useRef(null)
+  const inputRef = useRef(null)
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [messages, setMessages] = useState(readHistory)
+  // Messages already on screen when the page opened should not animate in.
+  const [historyLength] = useState(() => messages.length)
 
-    const [messages, setMessages] = useState(() => {
-        const saved = localStorage.getItem('chat_history')
-        return saved ? JSON.parse(saved) : [
-            { role: 'assistant', content: 'Hello! How can I help with your job search today?' }
-        ]
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
+    } catch {
+      // storage full or blocked: the conversation still works for this visit
+    }
+    const list = listRef.current
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: scrollBehavior() })
+  }, [messages])
+
+  // Composer grows with its content, up to about six lines.
+  useLayoutEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 168)}px`
+  }, [input])
+
+  const replaceLast = content =>
+    setMessages(prev => {
+      const next = [...prev]
+      next[next.length - 1] = { role: 'assistant', content }
+      return next
     })
 
-    useEffect(() => {
-        localStorage.setItem('chat_history', JSON.stringify(messages))
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }, [messages])
+  const handleSend = async () => {
+    const text = input.trim()
+    if (!text || loading) return
 
-    const handleSend = async () => {
-        if (!input.trim() || loading) return
+    setMessages(prev => [...prev, { role: 'user', content: text }, { role: 'assistant', content: '' }])
+    setInput('')
+    setLoading(true)
 
-        const userMessage = { role: 'user', content: input }
-        setMessages(prev => [...prev, userMessage])
-        setInput('')
-        setLoading(true)
-
-        try {
-            const res = await chatWithAi(input)
-            console.log(res.data)
-            if(res.data.ai_answer != null){
-                setMessages(prev => [...prev, {
-                    role: 'assistant',
-                    content: res.data.ai_answer
-                }])
-            }
-            
-        } catch (err) {
-            console.error(err)
-            setMessages(prev => [...prev, {
-                role: 'assistant',
-                content: 'Sorry, something went wrong. Please try again.'
-            }])
-        } finally {
-            setLoading(false)
-        }
+    try {
+      await streamChatWithAi(
+        text,
+        delta =>
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next.length - 1
+            next[last] = { ...next[last], content: next[last].content + delta }
+            return next
+          }),
+        () => setLoading(false),
+        error => {
+          replaceLast(error || 'Sorry, streaming failed. Please try again.')
+          setLoading(false)
+        },
+      )
+    } catch (err) {
+      console.error(err)
+      replaceLast('Sorry, I couldn’t reach the Sumud server. Check that the backend is running and try again.')
+      setLoading(false)
     }
+  }
 
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault()
-            handleSend()
-        }
+  const handleKeyDown = e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      handleSend()
     }
+  }
 
-    const clearHistory = () => {
-        localStorage.removeItem('chat_history')
-        setMessages([{
-            role: 'assistant',
-            content: 'Hello! How can I help with your job search today?'
-        }])
-    }
+  // Clearing is instant, with a few seconds to undo instead of a confirm dialog.
+  const clearHistory = () => {
+    const previous = messages
+    setMessages([GREETING])
+    toast({
+      tone: 'info',
+      title: 'Conversation cleared',
+      action: { label: 'Undo', onClick: () => setMessages(previous) },
+    })
+  }
 
-    return (
-        <div className="flex flex-col min-h-full text-white">
+  const onlyGreeting = messages.length === 1
 
-            {/* Header */}
-             <div className="flex flex-row items-center justify-between h-full text-white overflow-hidden w-full px-3">
-                <div>
-                    <h1 className="text-xl font-bold">Chat Assistant</h1>
-                    <p className="text-[#A0A0A0] text-xs">
-                        Ask anything about your career or job search
-                    </p>
-                </div>
-                <button
-                    onClick={clearHistory}
-                    className="flex text-xs text-[#A0A0A0] hover:text-[#C8102E] transition-colors"
-                >
-                    Clear history
-                </button>
-            </div>
-
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 whitespace-pre-wrap">
-                {messages.map((msg, index) => (
-                    <div
-                        key={index}
-                        className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
-                        <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed
-                            ${msg.role === 'user'
-                                ? 'bg-[#C8102E] text-white rounded-br-none'
-                                : 'bg-[#007A3D] text-white rounded-bl-none border border-[#2E2E2E]'
-                            }`}
-                        >
-                            {msg.content}
-                        </div>
-                    </div>
-                ))}
-
-                {loading && (
-                    <div className="flex justify-start">
-                        <div className="bg-[#2A2A2A] rounded-2xl rounded-bl-none border border-[#2E2E2E]">
-                            <Spinner />
-                        </div>
-                    </div>
-                )}
-
-                <div ref={bottomRef} />
-            </div>
-
-            {/* Input */}
-            <div className="px-6 py-4 border-t border-[#2E2E2E]">
-                <div className="flex gap-3 items-end">
-                    <textarea
-                        className="flex-1 bg-[#2A2A2A] text-white border border-[#2E2E2E] rounded-xl px-4 py-3 text-sm resize-none focus:outline-none focus:border-[#C8102E] transition-colors"
-                        rows={2}
-                        placeholder="Ask about your job search..."
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                    />
-                    <button
-                        onClick={handleSend}
-                        disabled={loading || !input.trim()}
-                        className="bg-[#C8102E] hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-3 rounded-xl text-sm font-medium transition-colors"
-                    >
-                        Send
-                    </button>
-                </div>
-                <p className="text-[#A0A0A0] text-xs mt-2">
-                    Shift+Enter for new line, Enter to send
-                </p>
-            </div>
+  return (
+    <div className="mx-auto flex h-[calc(100dvh-var(--app-top)-var(--app-bottom))] w-full max-w-[860px] flex-col px-[var(--gutter)]">
+      <header className="flex items-end justify-between gap-4 pb-4 pt-8 lg:pt-12">
+        <div>
+          <h1 className="t-display text-[clamp(1.875rem,1.5rem+1.2vw,2.5rem)]">Chat</h1>
+          <p className="mt-1 text-[15px] text-fg-2">Answers come from your documents and name their source.</p>
         </div>
-    )
+        {!onlyGreeting && (
+          <Button variant="ghost" size="sm" onClick={clearHistory} disabled={loading}>
+            <RotateCcw aria-hidden="true" /> Clear
+          </Button>
+        )}
+      </header>
+
+      {/* Conversation */}
+      <div
+        ref={listRef}
+        role="log"
+        aria-label="Conversation"
+        aria-busy={loading}
+        className="-mx-2 flex-1 overflow-y-auto overscroll-contain px-2 py-4"
+      >
+        <ol className="flex flex-col gap-4">
+          {messages.map((msg, index) => {
+            const mine = msg.role === 'user'
+            const streaming = loading && index === messages.length - 1 && !mine
+            return (
+              <li key={index} className={`flex ${mine ? 'justify-end' : 'justify-start'} ${index >= historyLength ? 'msg-new' : ''}`}>
+                <div
+                  className={`max-w-[85%] whitespace-pre-wrap rounded-[18px] px-4 py-2.5 text-[15px] leading-relaxed sm:max-w-[75%] ${
+                    mine ? 'rounded-br-md bg-fg text-bg' : 'rounded-bl-md bg-sunken text-fg'
+                  }`}
+                >
+                  <span className="sr-only">{mine ? 'You: ' : 'Sumud: '}</span>
+                  {msg.content || (streaming ? <TypingDots /> : null)}
+                  {streaming && msg.content && <span className="caret ml-0.5 inline-block h-[1em] w-[2px] translate-y-[3px] bg-fg" aria-hidden="true" />}
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+
+        {onlyGreeting && (
+          <div className="mt-8">
+            <p className="t-label mb-3">Try asking</p>
+            <ul className="flex flex-col items-start gap-2">
+              {SUGGESTIONS.map(s => (
+                <li key={s}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInput(s)
+                      inputRef.current?.focus()
+                    }}
+                    className="rounded-full px-4 py-2 text-left text-[14.5px] text-fg-2 shadow-[inset_0_0_0_1px_var(--hairline-strong)] transition-colors hover:bg-sunken hover:text-fg"
+                  >
+                    {s}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {/* Composer */}
+      <form
+        onSubmit={e => {
+          e.preventDefault()
+          handleSend()
+        }}
+        className="pb-4 pt-2 lg:pb-8"
+      >
+        <div className="flex items-end gap-2 rounded-[20px] bg-surface p-2 pl-4 shadow-[inset_0_0_0_1px_var(--hairline-strong),var(--elev-sm)] focus-within:shadow-[inset_0_0_0_1.5px_var(--fg),var(--elev-sm)]">
+          <label htmlFor={`${id}-input`} className="sr-only">Message</label>
+          <textarea
+            id={`${id}-input`}
+            ref={inputRef}
+            rows={1}
+            className="max-h-[168px] flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-relaxed text-fg outline-none placeholder:text-fg-3"
+            placeholder="Ask about your experience, a role, an interview…"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            aria-describedby={`${id}-hint`}
+          />
+          <button
+            type="submit"
+            disabled={loading || !input.trim()}
+            aria-label="Send message"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fg text-bg transition-[opacity,transform] duration-150 ease-[var(--ease-out)] active:scale-95 disabled:opacity-30"
+          >
+            <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />
+          </button>
+        </div>
+        <p id={`${id}-hint`} className="mt-2 hidden text-center text-[12.5px] text-fg-3 sm:block">
+          Enter to send · Shift + Enter for a new line
+        </p>
+      </form>
+    </div>
+  )
 }

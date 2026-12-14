@@ -1,10 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sumud-ai</title>
+    <title>Sumud AI · Apply with steadfastness</title>
+    <meta
+      name="description"
+      content="Sumud AI learns your whole career story from your own documents, then scores every job and writes every cover letter in your voice."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Link previews (Slack, LinkedIn, X, WhatsApp). Crawlers want an absolute
+         og:image URL: prefix it with the production domain once there is one. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sumud AI" />
+    <meta property="og:title" content="Sumud AI · Your whole story, behind every application" />
+    <meta
+      property="og:description"
+      content="Upload your CV and documents once. Sumud scores every job you find and drafts cover letters that sound like you."
+    />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sumud: a Frontend Engineer job scored 87, a strong fit." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans+Arabic:wght@500;600&family=Inter:opsz,wght@14..32,400..700&display=swap"
+    />
+
+    <!-- Apply a saved theme before first paint so the page never flashes the wrong colours. -->
+    <script>
+      try {
+        var saved = localStorage.getItem('sumud-theme')
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
