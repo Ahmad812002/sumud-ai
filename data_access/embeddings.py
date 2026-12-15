@@ -11,20 +11,21 @@ def insert_embeddings(user_id, document_id, chunks, embeddings):
 
     supabase = get_supabase()
 
+    rows = [{
+            "user_id": str(user_id),
+            "document_id": document_id,
+            "chunk_index": i,
+            "content": chunk,
+            "embedding": embedding}
+            for i, (chunk, embedding) in enumerate(zip(chunks, embeddings))]        
+
     try:
-        for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
-            rows = [{"user_id": str(user_id), 
-                    "document_id": document_id, 
-                    "chunk_index": i, 
-                    "content": chunk, 
-                    "embedding": embedding
-                    }]
         supabase.table("chunks").insert(rows).execute()
 
     except Exception as e:
         raise VectorStoreError("Could not store the document chunks") from e
     return len(chunks)
-# This function is to search the embedding in ChromaDB, it will take the query vector as input and return the top 3 closest documents.
+# This function is to search the embedding in Supabase, it will take the query vector as input and return the top (n_results) closest documents.
 def search_embedding(query_embedding, n_results, user_id, threshold) :
 
     try:
