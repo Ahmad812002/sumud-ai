@@ -33,13 +33,6 @@ app.add_middleware(
 
 )
 
-# for fresh launching, ensure the cv directory and knowledge_base directory exist for ingesting documents and uploading cv
-os.makedirs("knowledge_base/cv", exist_ok=True)
-os.makedirs("knowledge_base", exist_ok=True)
-
-app.mount("/cv", StaticFiles(directory="knowledge_base/cv"), name="cv")
-app.mount("/knowledge_base", StaticFiles(directory="knowledge_base"), name="knowledge_base")
-
 # instead of repeating try/except in every route, register it here once 
 STATUS_MAP = {
     exceptions.SumudError: 400,
@@ -60,7 +53,6 @@ STATUS_MAP = {
     exceptions.UserAlreadyExistsError: 409,
     exceptions.DatabaseError: 503,
     exceptions.DocumentNotFoundError: 404,
-
 }
 
 @app.exception_handler(exceptions.SumudError)

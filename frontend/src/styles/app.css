@@ -1,0 +1,137 @@
+/*
+ * The /app workspace. It reuses every token and primitive from site.css
+ * (buttons, cards, chips, type roles) and only adds:
+ *   - a dark theme, applied when <html data-theme="dark">
+ *   - layout measures for the sidebar / mobile bars
+ *   - a few app-only pieces (skeletons, toasts, chat)
+ * The marketing site never gets .app, so it stays light.
+ */
+
+:root[data-theme="dark"] .app {
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface-sunken: #1e1e22;
+  --fg: #f2f2f0;            /* 17.6:1 on --bg */
+  --fg-2: #b6b6bc;          /* 9.4:1 */
+  --fg-3: #8c8c94;          /* 5.8:1 */
+  --hairline: rgb(255 255 255 / 0.08);
+  --hairline-strong: rgb(255 255 255 / 0.16);
+  --brand-red: #ff6b7d;     /* lifted so it reads on dark */
+  --brand-green: #3fbf7f;
+  --brand-green-soft: rgb(63 191 127 / 0.14);
+  --brand-red-soft: rgb(255 107 125 / 0.14);
+  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --elev-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --elev-lg: 0 2px 4px rgb(0 0 0 / 0.4), 0 24px 56px -20px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
+}
+
+@layer components {
+  .app {
+    /* Space taken by fixed chrome on small screens; zero once the sidebar shows. */
+    --app-top: 56px;
+    --app-bottom: calc(64px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body-stack);
+    font-size: 16px;
+    line-height: 1.6;
+    font-feature-settings: "cv11", "ss03";
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (min-width: 1024px) {
+    .app { --app-top: 0px; --app-bottom: 0px; }
+  }
+  .app ::selection { background: var(--fg); color: var(--bg); }
+
+  /* Sidebar and tab bar links: used constantly, so state changes are instant (no motion). */
+  .app-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: var(--r-sm);
+    color: var(--fg-2);
+    font-size: 14.5px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .app-nav-link:hover { background: var(--surface-sunken); color: var(--fg); }
+  .app-nav-link[aria-current="page"] { background: var(--surface-sunken); color: var(--fg); font-weight: 600; }
+
+  .app-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    color: var(--fg-3);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .app-tab[aria-current="page"] { color: var(--fg); font-weight: 600; }
+
+  /* Form fields shared by the app pages */
+  .field {
+    width: 100%;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--fg);
+    font-size: 16px; /* 16px stops iOS zooming on focus */
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+    outline: none;
+    transition: box-shadow var(--dur-ui) ease;
+  }
+  .field::placeholder { color: var(--fg-3); }
+  .field:focus { box-shadow: inset 0 0 0 1.5px var(--fg); }
+  .field[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--brand-red); }
+  /* Fields draw their own focus ring with box-shadow; the global outline would double it. */
+  .app .field:focus-visible { outline: none; }
+
+  /* Loading placeholders: a soft sweep, or a still block under reduced motion. */
+  .skeleton {
+    border-radius: 8px;
+    background: var(--surface-sunken);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface-sunken) 0%, color-mix(in srgb, var(--surface-sunken) 55%, var(--surface)) 50%, var(--surface-sunken) 100%);
+      background-size: 200% 100%;
+      animation: skeleton 1.4s linear infinite;
+    }
+  }
+
+  /* Toasts enter from below; leaving is quicker than arriving. */
+  .toast {
+    pointer-events: auto;
+    transition: opacity 140ms ease; /* reduced motion: fade only */
+  }
+  .toast[data-leaving="true"] { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .toast { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+    .toast[data-leaving="true"] { transform: translateY(6px) scale(0.98); transition-duration: 140ms; }
+    @starting-style { .toast { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  }
+
+  /* New chat messages settle in; history loaded from storage does not animate. */
+  @media (prefers-reduced-motion: no-preference) {
+    .msg-new { animation: msg-in 260ms var(--ease-out) both; }
+    .typing-dot { animation: typing 1.2s var(--ease-in-out) infinite; }
+    .typing-dot:nth-child(2) { animation-delay: 150ms; }
+    .typing-dot:nth-child(3) { animation-delay: 300ms; }
+  }
+
+  /* Results that replace a loading state */
+  @media (prefers-reduced-motion: no-preference) {
+    .result-in { animation: msg-in 420ms var(--ease-out) both; }
+  }
+}
+
+@keyframes skeleton { to { background-position: -200% 0; } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes typing { 0%, 60%, 100% { opacity: 0.25; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }

@@ -1,35 +1,6 @@
 from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase
-import exceptions, chromadb, os
-
-_client = None
-
-def get_chroma_client():
-    global _client
-    if _client is None:
-        if(os.getenv('CHROMA_TENANT') is None or os.getenv('CHROMA_DATABASE') is None or os.getenv('CHROMA_API_KEY') is None):
-                print("ChromaDB environment variables are not set. Please set CHROMA_TENANT, CHROMA_DATABASE, and CHROMA_API_KEY in the .env file.")
-                raise RuntimeError("ChromaDB environment variables are not set. Please set CHROMA_TENANT, CHROMA_DATABASE, and CHROMA_API_KEY in the .env file.")   
-        _client = chromadb.CloudClient(
-            tenant=os.getenv('CHROMA_TENANT'),
-            database=os.getenv('CHROMA_DATABASE'),
-            api_key=os.getenv('CHROMA_API_KEY')
-        )
-    return _client
-
-
-def get_preferences_collection():
-    try:
-        return get_chroma_client().get_or_create_collection(name="preferences")
-    except Exception as e:
-        raise exceptions.VectorStoreError("Failed to get preferences collection") from e   
-
-
-def get_embeddings_collection():
-    try:
-        return get_chroma_client().get_or_create_collection(name="embeddings")
-    except Exception as e:
-        raise exceptions.VectorStoreError("Couldn't get embeddings collection") from e
+import exceptions
 
 def get_records():
     try:
@@ -57,7 +28,7 @@ def create_auth_user(email: str, password: str) -> str:
         res = client.auth.admin.create_user({
             "email": email.strip().lower(),
             "password": password,
-            "email_confirm": True,  # mark as confirmed so they can log in right away
+            "email_confirm": True,  # mark as confirmed so they can log in right away, but apply it later for securityand 2FA.
         })
     except AuthError:
         raise
@@ -76,3 +47,26 @@ def create_profile_user(user_id):
 
 def delete_auth_user(user_id: str) -> None:
     get_supabase().auth.admin.delete_user(user_id)
+
+def update_profile_preferences(user_id: str, preferences: str) -> None:
+    try:
+        res = (get_supabase().table("profiles")
+               .update({"preferences": preferences})
+               .eq("id", user_id)
+               .execute())
+    except Exception as e:
+        raise exceptions.DatabaseError("Could not update preferences") from e
+    if not res.data:
+        raise exceptions.InvalidInputError("No profile found for this user", details={"user_id": user_id})
+
+def get_profile_preferences(user_id: str) -> str:
+    try:
+        res = (get_supabase().table("profiles")
+               .select("preferences")
+               .eq("id", user_id)
+               .execute())
+    except Exception as e:
+        raise exceptions.DatabaseError("Could not read preferences") from e
+    if not res.data:
+        raise exceptions.InvalidInputError("No profile found for this user", details={"user_id": user_id})
+    return res.data[0]["preferences"] or ""

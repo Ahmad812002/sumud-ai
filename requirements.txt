@@ -8,7 +8,6 @@ numpy
 python-docx
 requests
 pypdf
-jspdf
 supabase
 email-validator
 pytest
