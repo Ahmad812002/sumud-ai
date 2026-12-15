@@ -12,7 +12,6 @@ def process_job_description(job_description, user_id):
     query_vector = embed_texts([job_description], "query")[0]
     profile_chunks = find_relevant_chunks(user_id, query_vector, DEFAULT_N_RESULTS, THRESHOLD)
 
-    # search_embedding(job_embedding, DEFAULT_N_RESULTS, RELEVANCE_MAX_DISTANCE)
     if profile_chunks:
         return profile_chunks
     return None
@@ -38,7 +37,7 @@ def run_scorer(job_description: str, job_preferences: str, user_id):
     if len(job_description.strip()) < 50:
         raise exceptions.InvalidInputError("No relevant profile information found. Add documents first.")
         
-        # process
+    # process
     profile_chunks = process_job_description(job_description, user_id)
     
     if(profile_chunks is None):
