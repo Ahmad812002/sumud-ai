@@ -3,7 +3,7 @@ from data_access import supabase_db
 from models.document_status import DocumentStatus
 from config.settings import ALLOWED_EXTENSIONS
 from pathlib import Path
-from embeddings_logic import process_before_store_embedding
+from business_logic.embeddings_logic import process_before_store_embedding
 from utils.fingerprint import generate_fingerprint
 
 
@@ -14,7 +14,7 @@ def ingest_document(user_id, file_name, file_path) -> dict:
     row = supabase_db.store_document(user_id, fingerprint, file_name, DocumentStatus.PROCESSING)
 
     try:
-        process_before_store_embedding(file_path , file_name, fingerprint, "document")
+        process_before_store_embedding(file_path, user_id, row["id"], file_name)
         update_document_status(row['id'], user_id, DocumentStatus.READY)
     except Exception:
         update_document_status(row['id'], user_id, DocumentStatus.FAILED)
