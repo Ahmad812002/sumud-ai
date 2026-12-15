@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from clients.open_ai_client import initialize_client
@@ -13,6 +15,7 @@ router = APIRouter()
 
 class ChatRequest(BaseModel):
     message: str
+    user_id: UUID
 
 
 # Handleing assistant mode.
@@ -33,7 +36,7 @@ def chat_bot(request: ChatRequest):
 async def chat_stream(request: ChatRequest):
     async def event_generator():
         try:
-            for chunk in process_chat_stream(request.message):
+            for chunk in process_chat_stream(request.message, request.user_id):
                 if chunk:
                     yield f"data: {json.dumps({'delta': chunk}, ensure_ascii=False)}\n\n"
                     await asyncio.sleep(0)
