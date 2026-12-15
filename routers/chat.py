@@ -23,7 +23,7 @@ class ChatRequest(BaseModel):
 def chat_bot(request: ChatRequest):
     try:
 
-        reply = process_chat(request.message)
+        reply = process_chat(request.message, str(request.user_id))
         return reply
     except ValueError as e:
         print(e)
@@ -36,7 +36,7 @@ def chat_bot(request: ChatRequest):
 async def chat_stream(request: ChatRequest):
     async def event_generator():
         try:
-            for chunk in process_chat_stream(request.message, request.user_id):
+            for chunk in process_chat_stream(request.message, str(request.user_id)):
                 if chunk:
                     yield f"data: {json.dumps({'delta': chunk}, ensure_ascii=False)}\n\n"
                     await asyncio.sleep(0)
