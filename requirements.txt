@@ -4,7 +4,6 @@ python-multipart
 pydantic
 openai
 python-dotenv
-numpy
 python-docx
 requests
 pypdf
