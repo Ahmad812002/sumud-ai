@@ -3,14 +3,14 @@ from clients import llm
 from config.settings import DEFAULT_N_RESULTS, THRESHOLD 
 import json, exceptions
 from business_logic.embeddings_logic import  find_relevant_chunks
-from clients.embedding_client import get_embeddings
+from clients.embedding_client import embed_texts
 
 
 # It will get the embedding of the entire job description and search for similar documents in the database.
-def process_job_description(job_description):
-    # for multilingual search_query returns null the main casue is nomic-embed-text-v1.5. 
-    query_vector = get_embeddings([job_description], "search_query")
-    profile_chunks = find_relevant_chunks(query_vector, DEFAULT_N_RESULTS, THRESHOLD)
+def process_job_description(job_description, user_id):
+    # updated with gemini-embeddings-2
+    query_vector = embed_texts([job_description], "query")[0]
+    profile_chunks = find_relevant_chunks(user_id, query_vector, DEFAULT_N_RESULTS, THRESHOLD)
 
     # search_embedding(job_embedding, DEFAULT_N_RESULTS, RELEVANCE_MAX_DISTANCE)
     if profile_chunks:
@@ -31,7 +31,7 @@ def format_scorer_result_json(ai_reply):
         "reasoning": result['reasoning']
     }
        
-def run_scorer(job_description: str, job_preferences: str):
+def run_scorer(job_description: str, job_preferences: str, user_id):
     # next plan (using the name of the user after adding Authentication and multi-user support)
     # validate
 
@@ -39,7 +39,7 @@ def run_scorer(job_description: str, job_preferences: str):
         raise exceptions.InvalidInputError("No relevant profile information found. Add documents first.")
         
         # process
-    profile_chunks = process_job_description(job_description)
+    profile_chunks = process_job_description(job_description, user_id)
     
     if(profile_chunks is None):
         return None
