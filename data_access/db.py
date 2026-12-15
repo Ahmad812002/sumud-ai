@@ -1,26 +1,7 @@
 from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase
 import exceptions
-
-def get_records():
-    try:
-        collection = get_embeddings_collection().get()
-        if(collection is None or 'ids' not in collection or len(collection['ids']) == 0):
-            return None
-        return collection
-    except Exception as e: 
-        raise exceptions.VectorStoreError("Failed to get documents") from e
-
-# Remove every chunk that belongs to one file.
-def delete_chunks_by_fingerprint(fingerprint):
-    get_embeddings_collection().delete(where={"fingerprint": fingerprint})
-
-# Remove chunks of every CV except the one just stored.
-def delete_old_cv_chunks(keep_fingerprint):
-    get_embeddings_collection().delete(
-        where={"$and": [{"type": "cv"}, {"fingerprint": {"$ne": keep_fingerprint}}]}
-    )
-
+   
 # supbase tables
 def create_auth_user(email: str, password: str) -> str:
     client = get_supabase()
