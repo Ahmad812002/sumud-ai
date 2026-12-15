@@ -17,7 +17,7 @@ def _format(text, task, title):
     """task -> query: for searach embddings | document: for store documents and label them with their titles (file_name)"""
     # Gemini Embedding 2 has no task_type: the task goes in the text itself.
     if task == "query":
-        return f"task: searach result | query: {text}"
+        return f"task: search result | query: {text}"
     # title would be the name of the docuemnt
     return f"title: {title or 'none'} | text: {text}"
 
