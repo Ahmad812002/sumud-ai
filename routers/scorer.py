@@ -1,9 +1,8 @@
-import uuid
-
 from pydantic import BaseModel
 from business_logic.preferences_logic import collecting_preferences
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from business_logic.scorer_logic import run_scorer
+from routers.dependencies import get_current_user
 
 
 router = APIRouter()
@@ -11,10 +10,9 @@ router = APIRouter()
 # This class to make a clear response from FastAPI
 class ScoreRequest(BaseModel):
     job_description: str
-    user_id: uuid.UUID
 
 @router.post('/scorer')
-def scorer_endpoint(request: ScoreRequest):
+def scorer_endpoint(request: ScoreRequest, user_id: str = Depends(get_current_user)):
 
     user_id = str(request.user_id)
 

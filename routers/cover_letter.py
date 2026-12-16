@@ -1,6 +1,7 @@
 from pydantic import BaseModel 
 from business_logic.cover_letter_logic import run_cover_letter
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends
+from routers.dependencies import get_current_user
 
 router = APIRouter()
 
@@ -13,7 +14,7 @@ class CoverLetterRequest(BaseModel):
     reasoning: str = ""
     
 
-@router.post("/cover_letter")
+@router.post("/cover_letter", dependencies=[Depends(get_current_user)])
 def generate_cover_letter(request: CoverLetterRequest): 
     return run_cover_letter(
             request.profile_chunks,
