@@ -35,13 +35,13 @@ def run_scorer(job_description: str, job_preferences: str, user_id):
     # validate
 
     if len(job_description.strip()) < 50:
-        raise exceptions.InvalidInputError("No relevant profile information found. Add documents first.")
+        raise exceptions.InvalidInputError("Impossible job description to be processed. It's too short!")
         
     # process
     profile_chunks = process_job_description(job_description, user_id)
     
     if(profile_chunks is None):
-        return None
+        raise exceptions.NoRelevantContextError("None of your documents match this job description. Add or update your documents! The job is far from your career!")
         
     formatted_prompt = job_scorer_prompt(profile_chunks, job_preferences)
         

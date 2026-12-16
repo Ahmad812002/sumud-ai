@@ -15,6 +15,7 @@ class DocumentNotFoundError(DocumentError): pass
 # input and users
 class InvalidInputError(SumudError): pass
 class UserAlreadyExistsError(SumudError): pass
+class NoRelevantContextError(SumudError): pass
 
 # our own infrastructure
 class VectorStoreError(SumudError): pass

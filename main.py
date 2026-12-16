@@ -55,6 +55,7 @@ STATUS_MAP = {
     exceptions.UserAlreadyExistsError: 409,
     exceptions.DatabaseError: 503,
     exceptions.DocumentNotFoundError: 404,
+    exceptions.NoRelevantContextError: 422,
 }
 
 @app.exception_handler(exceptions.SumudError)
