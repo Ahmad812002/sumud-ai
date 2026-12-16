@@ -10,19 +10,19 @@ from business_logic import documents_logic
 router = APIRouter()
 
 class IngestRequest(BaseModel):
-    file: UploadFile
+    file: UploadFile = File(...)
+    user_id: uuid.UUID
 
 @router.get("/get_documents")
 def get_documents():
     return documents_logic.get_documents()
 
 @router.post("/ingest_document")
-def ingest_document(file: UploadFile = File(...)):
+def ingest_document(request: IngestRequest):
     # to prepare file fields (path, name, binary file)
-    file_obj = documents_logic.prepare_file(file)
-    user_id = uuid.UUID("05274256-5dad-471e-9959-7194a09a800a") # should be get_current_user_id()
+    file_obj = documents_logic.prepare_file(request.file)
     try:
-        row = documents_logic.ingest_document(user_id, file_obj['name'], file_obj['path'])
+        row = documents_logic.ingest_document(request.user_id, file_obj['name'], file_obj['path'])
     finally:
         os.remove(file_obj['path'])
 
