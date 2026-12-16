@@ -148,7 +148,7 @@ def refresh_session(refresh_token: str) -> dict:
         raise exceptions.ExternalServiceError("Could not refresh the session") from e
 
     if res.session is None:
-        raise exceptions.ExternalServiceError("Sign in returned no session")
+        raise exceptions.ExternalServiceError("Refresh returned no session")
     
     return {
         "access_token": res.session.access_token,
