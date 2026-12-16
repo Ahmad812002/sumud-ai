@@ -31,9 +31,6 @@ export const upsertPreferences = (preferences) => {
 export const getPreferences = () => {
     return api.get('/get_preferences')
 }
-export const chatWithAi = (message) => {
-    return api.post('/chat', { message })
-}
 
 export const streamChatWithAi = async (message, onDelta, onDone, onError) => {
     const baseURL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1'

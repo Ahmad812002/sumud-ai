@@ -91,7 +91,6 @@ HTTP layer. One router file per resource; each endpoint calls one `business_logi
 | Method and path | Router | Calls |
 |---|---|---|
 | `POST /signup` | `auth.py` | `auth_logic.sign_up_user` |
-| `POST /chat` | `chat.py` | `chat_logic.process_chat` |
 | `POST /chat/stream` **(streaming branch)** | `chat.py` | `chat_logic.process_chat_stream` |
 | `POST /scorer` | `scorer.py` | `scorer_logic.run_scorer` |
 | `POST /cover_letter` | `cover_letter.py` | `cover_letter_logic.run_cover_letter` |
@@ -606,7 +605,6 @@ Error-handling code runs rarely, so it is the least-tested code; test it on purp
 | Medium | Move the Supabase `e.code` lookup from `auth_logic` into `data_access` (section 6.3), and update `test_db_lets_auth_error_through` to match. |
 | Medium | Sign-up skips email verification (`email_confirm: True`). Decide before public launch. |
 | Medium | Logging: add `logging.basicConfig` at startup, log `exc.details` in the global handler, and remove the remaining `print` calls (`routers/documents.py`, `routers/cover_letter.py`, and the streaming code). |
-| Medium | `routers/documents.py` and `routers/initialize_router.py` still use `try/except` with `HTTPException`. `routers/scorer.py` must call `preferences_logic`, not import another router. Refactor to the router rules. |
 | Medium | Add a backend `.env.example`. |
 | Medium | Automated tests for the failure paths, including `TestClient` status-code tests. |
 | Medium | Frontend: build `ApiError` in `api.js`, show errors by status and message (handle both 422 body shapes), loading states for 60-90 second AI calls. |
