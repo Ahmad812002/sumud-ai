@@ -82,11 +82,10 @@ def llm_chat(prompt, message) -> str:
 
 def llm_chat_stream(prompt, message):
     """Yield chat response text chunks as the model generates them."""
-    messages = []
-    messages.append({"role": "user", "content": message})
+    
     return _call_llm(
         "chat_streamer",
-        messages=[prompt, messages[-10:]],
+        messages=[prompt, ({"role": "user", "content": message})],
         temperature=1.0,
         reasoning_effort="medium",
         max_tokens=2048,

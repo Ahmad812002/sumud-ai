@@ -1,10 +1,5 @@
-from dotenv import load_dotenv
 from exceptions import VectorStoreError
 from clients.supabase_client import get_supabase
-
-
-
-load_dotenv()
 
 # This function is to store embeddings in Supabase (chunks table).
 def insert_embeddings(user_id, document_id, chunks, embeddings):

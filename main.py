@@ -3,6 +3,10 @@ from fastapi.responses import JSONResponse
 from routers import documents, scorer, chat, cover_letter, preferences, auth
 from fastapi.middleware.cors import CORSMiddleware
 import os, logging, exceptions
+from dotenv import load_dotenv
+
+
+load_dotenv()
 
 app = FastAPI()
 router = APIRouter()

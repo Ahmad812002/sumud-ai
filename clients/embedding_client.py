@@ -1,13 +1,11 @@
 from functools import lru_cache
 from typing import Literal
-
-from dotenv import load_dotenv
 from exceptions import EmbeddingServiceError
 from google import genai
 from google.genai import types
 from config.settings import EMBEDDING_MODEL, EMBEDDING_DIMENSIONS, EMBEDDING_BATCH_SIZE
 
-load_dotenv()
+
 @lru_cache(maxsize=1)
 def get_genai_client():
     return genai.Client()

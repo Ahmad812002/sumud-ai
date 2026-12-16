@@ -1,4 +1,3 @@
-from dotenv import load_dotenv
 from openai import OpenAI
 import os
 from exceptions import ExternalServiceError, ConfigurationError
@@ -6,7 +5,6 @@ from functools import lru_cache
 
 @lru_cache(maxsize=1)
 def initialize_client():
-    load_dotenv()
 
     gemini_key = os.environ.get("GEMINI_API_KEY")
     if not gemini_key:
