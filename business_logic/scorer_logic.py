@@ -35,7 +35,7 @@ def run_scorer(job_description: str, job_preferences: str, user_id):
     # validate
 
     if len(job_description.strip()) < 50:
-        raise exceptions.InvalidInputError("Impossible job description to be processed. It's too short!")
+        raise exceptions.InvalidInputError("The job description is too short to process (at least 50 characters).")
         
     # process
     profile_chunks = process_job_description(job_description, user_id)
