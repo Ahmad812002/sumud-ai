@@ -4,9 +4,6 @@ from clients.open_ai_client import initialize_client
 import openai, logging
 import exceptions
 
-_client = initialize_client()
-messages = []
-
 logger = logging.getLogger(__name__)
 MODEL = "gemini-3.5-flash-lite"
 
@@ -30,8 +27,9 @@ def _to_sumud_error(feature: str, e: openai.APIError):
 
 def _call_llm(feature: str, **kwargs) -> str | Iterator[str]:   # from typing import Iterator
     """The only place that talks to the provider. Every failure becomes one of our exceptions."""
+
     try:
-        response = _client.chat.completions.create(model=MODEL, timeout=60, **kwargs)
+        response = initialize_client().chat.completions.create(model=MODEL, timeout=60, **kwargs)
     except openai.APIError as e:
         raise _to_sumud_error(feature, e) from e
 
@@ -84,10 +82,11 @@ def llm_chat(prompt, message) -> str:
 
 def llm_chat_stream(prompt, message):
     """Yield chat response text chunks as the model generates them."""
-    messages.append([prompt, {"role": "user", "content": message}])
+    messages = []
+    messages.append({"role": "user", "content": message})
     return _call_llm(
         "chat_streamer",
-        messages=messages[-10:],
+        messages=[prompt, messages[-10:]],
         temperature=1.0,
         reasoning_effort="medium",
         max_tokens=2048,

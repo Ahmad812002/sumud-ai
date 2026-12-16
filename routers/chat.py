@@ -2,14 +2,10 @@ from uuid import UUID
 
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
-from clients.open_ai_client import initialize_client
 from business_logic.chat_logic import process_chat, process_chat_stream
 import json
 import asyncio
 from fastapi.responses import StreamingResponse
-
-# Initialize the OpenAI client with the API key and base URL for OpenRouter.
-client = initialize_client()
 
 router = APIRouter()
 
