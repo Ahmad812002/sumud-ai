@@ -7,7 +7,7 @@ router = APIRouter()
 
 class SignUpRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=10)
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)

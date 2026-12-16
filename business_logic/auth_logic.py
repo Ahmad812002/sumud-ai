@@ -29,3 +29,6 @@ def translate_auth_error(e: AuthError) -> exceptions.SumudError:
     if code == "weak_password":
         return exceptions.InvalidInputError("The password does not meet the requirements")
     return exceptions.ExternalServiceError("Sign up failed", details={"reason": str(e)})
+
+def get_current_user_id(token: str) -> str:
+    return db.get_user_id_from_token(token)

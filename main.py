@@ -1,6 +1,6 @@
 from fastapi import FastAPI, APIRouter, Request
 from fastapi.responses import JSONResponse
-from routers import documents, scorer, chat, cover_letter, preferences, auth
+from routers import documents, scorer, chat, cover_letter, preferences, auth, sign_in
 from fastapi.middleware.cors import CORSMiddleware
 import os, logging, exceptions
 from dotenv import load_dotenv
@@ -53,6 +53,9 @@ STATUS_MAP = {
     exceptions.ExternalServiceError: 502,
     exceptions.ConfigurationError: 500,
     exceptions.UserAlreadyExistsError: 409,
+    exceptions.AuthenticationError: 401,
+    exceptions.InvalidTokenError: 401,
+    exceptions.UserNotFoundError: 404,
     exceptions.DatabaseError: 503,
     exceptions.DocumentNotFoundError: 404,
     exceptions.NoRelevantContextError: 422,
@@ -79,3 +82,4 @@ app.include_router(cover_letter.router, prefix="/api/v1", tags=["cover-letter"])
 app.include_router(preferences.router, prefix="/api/v1", tags=["preferences"])
 app.include_router(documents.router, prefix="/api/v1", tags=["documents"])
 app.include_router(auth.router, prefix="/api/v1", tags=["users"])
+
