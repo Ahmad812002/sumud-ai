@@ -142,12 +142,14 @@ def refresh_session(refresh_token: str) -> dict:
     client = get_supabase_auth_client()  
     try:
         res = client.auth.refresh_session(refresh_token)
-        if res.session is None:
-            raise exceptions.ExternalServiceError("Sign in returned no session")
     except AuthError as e:
         raise exceptions.InvalidTokenError("Your session has expired. Please log in again.") from e
     except Exception as e:
         raise exceptions.ExternalServiceError("Could not refresh the session") from e
+
+    if res.session is None:
+        raise exceptions.ExternalServiceError("Sign in returned no session")
+    
     return {
         "access_token": res.session.access_token,
         "refresh_token": res.session.refresh_token,
