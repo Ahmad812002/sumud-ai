@@ -82,4 +82,5 @@ app.include_router(cover_letter.router, prefix="/api/v1", tags=["cover-letter"])
 app.include_router(preferences.router, prefix="/api/v1", tags=["preferences"])
 app.include_router(documents.router, prefix="/api/v1", tags=["documents"])
 app.include_router(auth.router, prefix="/api/v1", tags=["users"])
+app.include_router(sign_in.router, prefix="/api/v1", tags=["sign-in"])
 
