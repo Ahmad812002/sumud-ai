@@ -596,7 +596,6 @@ Error-handling code runs rarely, so it is the least-tested code; test it on purp
 | High | Save the SQL for `chunks` and `match_chunks()` in the repo (for example `supabase/migrations/`), so the database can be recreated. Also consider `revoke execute on function match_chunks from anon, authenticated`, since only the backend calls it. |
 | High | Re-tune `THRESHOLD` and `CHAT_THRESHOLD` for Gemini Embedding 2 with real English and German queries (section 7.4). |
 | High | Choose a stronger multilingual model for cover letters and CVs (section 8.1). |
-| High | Make "nothing relevant found" an explicit, visible result in the scorer instead of an OK response with an empty value. |
 | Medium | `open_ai_client.initialize_client` raises `ConfigurationError` inside its `try`, so it is re-wrapped as `ExternalServiceError` (502). Move the env var check above the `try`. |
 | Medium | `insert_embeddings` sends one request per chunk. A failure halfway leaves some chunks stored (the document is marked `failed`, but the chunks stay). Insert all rows in one call, which is also all-or-nothing. |
 | Medium | `data_access/db.py`: remove the Chroma leftovers (`get_embeddings_collection`, `get_preferences_collection`, `get_records`, `delete_old_cv_chunks`, the import of `chromadb_client`). `get_embeddings_collection` and `get_records` download the whole `chunks` table. |
