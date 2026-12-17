@@ -14,7 +14,5 @@ class ScoreRequest(BaseModel):
 @router.post('/scorer')
 def scorer_endpoint(request: ScoreRequest, user_id: str = Depends(get_current_user)):
 
-    user_id = str(request.user_id)
-
     preferences = collecting_preferences(user_id)["preferences"]
     return run_scorer(request.job_description.strip(), preferences, user_id)

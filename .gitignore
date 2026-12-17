@@ -14,9 +14,6 @@ node_modules/
 .env.*
 !.env.example
 
-# Local data
-datachroma_db/
-knowledge_base/
 
 # Private business notes and media
 SEO needs.txt
@@ -30,18 +27,8 @@ screen_record_1.mp4
 # Deployment config (remove this line when you want to commit it)
 nixpacks.toml
 
-
-# Cashes
-business_logic/__pycache__/
-clients/__pycache__/
-config/__pycache__/
-data_access/__pycache__/
-frontend/node_modules/
-node_modules/
-routers/__pycache__/
-utils/__pycache__/
-
 # macOS / local data / personal files
 .DS_Store
-chroma_data/
 temporary/
+
+knowledge_base/
