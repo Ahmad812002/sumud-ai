@@ -1,7 +1,7 @@
 from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase, get_supabase_auth_client
 import exceptions
-from datetime import datetime
+from datetime import datetime, timezone
 
 def create_auth_user(email: str, password: str) -> str:
     client = get_supabase()
@@ -33,7 +33,7 @@ def update_profile_preferences(user_id: str, preferences: str) -> None:
     try:
         res = (get_supabase().table("profiles")
                .update({"preferences": preferences,
-                        "updated_at": datetime.now()})
+                        "updated_at": datetime.now(timezone.utc).isoformat()})
                .eq("id", user_id)
                .execute())
     except Exception as e:
