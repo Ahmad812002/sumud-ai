@@ -41,7 +41,7 @@ def run_scorer(job_description: str, job_preferences: str, user_id):
     profile_chunks = process_job_description(job_description, user_id)
     
     if(profile_chunks is None):
-        raise exceptions.NoRelevantContextError("None of your documents match this job description. Add or update your documents! The job is far from your career!")
+        raise exceptions.NoRelevantContextError("None of your documents match this job description. Add or update your documents! Try adding more detail about your experience.")
         
     formatted_prompt = job_scorer_prompt(profile_chunks, job_preferences)
         
