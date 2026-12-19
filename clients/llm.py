@@ -85,7 +85,7 @@ def _read_stream(feature, stream):
     got_text = False
     try:
         for chunk in stream:
-            if not chunk.choices[0]:              # the last chunk can have an empty list
+            if not chunk.choices:              # the last chunk can have an empty list
                 continue
             choice = chunk.choices[0]
             text = choice.delta.content if choice.delta else None
