@@ -1,39 +1,21 @@
-from pydantic import BaseModel
-from fastapi import APIRouter, HTTPException
-from clients.open_ai_client import initialize_client
-from business_logic.chat_logic import process_chat, process_chat_stream
-import json
-import asyncio
-from fastapi.responses import StreamingResponse
+import json, asyncio
 
-# Initialize the OpenAI client with the API key and base URL for OpenRouter.
-client = initialize_client()
+from pydantic import BaseModel
+from fastapi import APIRouter, Depends
+from business_logic.chat_logic import process_chat_stream
+from fastapi.responses import StreamingResponse
+from routers.dependencies import get_current_user
 
 router = APIRouter()
 
 class ChatRequest(BaseModel):
     message: str
 
-
-# Handleing assistant mode.
-@router.post("/chat")
-def chat_bot(request: ChatRequest):
-    try:
-
-        reply = process_chat(request.message)
-        return reply
-    except ValueError as e:
-        print(e)
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        print(e)
-        raise HTTPException(status_code=500, detail=str(e))
-
 @router.post("/chat/stream")
-async def chat_stream(request: ChatRequest):
+async def chat_stream(request: ChatRequest, user_id: str= Depends(get_current_user)):
     async def event_generator():
         try:
-            for chunk in process_chat_stream(request.message):
+            for chunk in process_chat_stream(request.message, user_id):
                 if chunk:
                     yield f"data: {json.dumps({'delta': chunk}, ensure_ascii=False)}\n\n"
                     await asyncio.sleep(0)

@@ -1,10 +1,12 @@
 from fastapi import FastAPI, APIRouter, Request
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
-from requests.help import main
 from routers import documents, scorer, chat, cover_letter, preferences, auth, sign_in
 from fastapi.middleware.cors import CORSMiddleware
 import os, logging, exceptions
+from dotenv import load_dotenv
+
+
+load_dotenv()
 
 app = FastAPI()
 router = APIRouter()
@@ -33,13 +35,6 @@ app.add_middleware(
 
 )
 
-# for fresh launching, ensure the cv directory and knowledge_base directory exist for ingesting documents and uploading cv
-os.makedirs("knowledge_base/cv", exist_ok=True)
-os.makedirs("knowledge_base", exist_ok=True)
-
-app.mount("/cv", StaticFiles(directory="knowledge_base/cv"), name="cv")
-app.mount("/knowledge_base", StaticFiles(directory="knowledge_base"), name="knowledge_base")
-
 # instead of repeating try/except in every route, register it here once 
 STATUS_MAP = {
     exceptions.SumudError: 400,
@@ -62,6 +57,8 @@ STATUS_MAP = {
     exceptions.InvalidTokenError: 401,
     exceptions.UserNotFoundError: 404,
     exceptions.DatabaseError: 503,
+    exceptions.DocumentNotFoundError: 404,
+    exceptions.NoRelevantContextError: 422,
 }
 
 @app.exception_handler(exceptions.SumudError)
@@ -87,8 +84,3 @@ app.include_router(documents.router, prefix="/api/v1", tags=["documents"])
 app.include_router(auth.router, prefix="/api/v1", tags=["users"])
 app.include_router(sign_in.router, prefix="/api/v1", tags=["sign-in"])
 
-
-
-
-if __name__ == "__main__":
-    main()

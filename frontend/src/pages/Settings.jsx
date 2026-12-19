@@ -79,11 +79,11 @@ export default function Settings() {
     refreshCount()
   }, [])
 
-  const ingestFile = async file => {
+const ingestFile = async file => {
     setLoading(true)
     try {
       const res = await ingestDocument(file)
-      if (res.data?.message?.includes('ingested successfully')) {
+      if(res.status_code = 201) {
         toast({ tone: 'success', title: `${file.name} added`, description: 'It will be used in every score, letter and answer.' })
         setLastResult(`${file.name} added.`)
         refreshCount()
