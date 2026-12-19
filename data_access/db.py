@@ -111,7 +111,7 @@ def refresh_session(refresh_token: str) -> dict:
     try:
         res = client.auth.refresh_session(refresh_token)
     except AuthError as e:
-        raise exceptions.InvalidTokenError("Your session has expired. Please log in again.") from e
+        raise exceptions.InvalidTokenError("Invalid or expired refresh token.") from e
     except Exception as e:
         raise exceptions.ExternalServiceError("Could not refresh the session") from e
 
