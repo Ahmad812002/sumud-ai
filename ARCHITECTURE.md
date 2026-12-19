@@ -430,7 +430,7 @@ pgvector is a Postgres **extension**, not a separate database. It adds the `vect
 
 - **`chunks.user_id` is a copy** of the document owner. It lets `match_chunks()` filter by user without a join and use the `user_id` index.
 - **Cascades**: every foreign key has `on delete cascade`. Deleting a user removes their profile, documents and chunks. Deleting a document removes its chunks.
-- **Row Level Security** is on for all three tables. `profiles` has no policies (only the service role can read or write it). `documents` and `chunks` have "users manage their own rows" policies (`auth.uid() = user_id`). The backend's service-role key bypasses RLS either way, so today the policies change nothing; they would only matter if the frontend called Supabase directly. Choosing one rule for all tables is in section 13.
+- **Row Level Security** is on for all three tables. `profiles` and `chunks` have no policies (only the service role can read or write them). `documents` has one read-only policy, so a logged-in user can only **select** their own rows (`(select auth.uid()) = user_id`). All writes go through FastAPI. The backend's service-role key bypasses RLS, so the `user_id` filters in the code are what keep users apart; the policies only matter if someone calls Supabase directly with a user token.
 
 | RLS state | `anon` / `authenticated` (public anon key) | `service_role` (our backend) |
 |---|---|---|
@@ -501,10 +501,11 @@ The SQL that creates the database lives in the repository, one file per change, 
 |---|---|
 | `20261201000000_profiles.sql` | `profiles` table, RLS on (no policies) |
 | `20261201000100_auth_email_exists.sql` | `auth_email_exists()` (`security definer`), executable by `service_role` only |
-| `20261205000000_documents_table_RLS.sql` | `documents` table, RLS and owner policy |
+| `20261205000000_documents_table_RLS.sql` | `documents` table, RLS and owner policy (policy replaced by `backend_only_rls`) |
 | `20261205000100_refine_documents_status_and_uniqueness.sql` | three statuses, default `processing`, unique fingerprint only among rows that are not `failed` |
-| `20261216000000_chunks_pgvector.sql` | `vector` extension, `chunks` table, HNSW and `user_id` indexes, RLS and owner policy |
+| `20261216000000_chunks_pgvector.sql` | `vector` extension, `chunks` table, HNSW and `user_id` indexes, RLS and owner policy (policy removed by `backend_only_rls`) |
 | `20261216000100_match_chunks.sql` | `match_chunks()`, executable by `service_role` only |
+| `20261219000000_backend_only_rls.sql` | drops the `FOR ALL` policies on `documents` and `chunks`; adds a read-only `select` policy on `documents` |
 
 Rules:
 
@@ -709,7 +710,6 @@ Error-handling code runs rarely, so it is the least-tested code; test it on purp
 | Medium | Sign-up still tells callers whether an email has an account (409 "An account with this email already exists"). Sign-in no longer does. Decide as a team before public launch; the usual fix is email verification, where sign-up always answers "check your inbox". |
 | Low | `auth_email_exists` is no longer used: remove `db.auth_email_exists`, `UserNotFoundError` (and its `STATUS_MAP` line), and drop the SQL function in a new migration (`drop function public.auth_email_exists(text);`). Check with Rawand first, it is their function. |
 | Low | `clients/llm.py:96`: `_read_stream` passes the hard-coded name `"chat_streamer"` to `_to_sumud_error` instead of its `feature` parameter, so the log names the wrong feature if another stream is added. |
-| Medium | RLS: `profiles` has no policies (backend only), `documents` and `chunks` have owner policies. Pick one rule. While FastAPI is the only way in, "RLS on, no policies" everywhere is the strictest; the `for all` policies would let a logged-in user insert rows directly through Supabase. Change it with a new migration file, not by editing the old ones. |
 | Medium | CORS in `main.py`: `origins` contains `"*"` together with `allow_credentials=True`, so any website may call the API from a browser; it also contains `None` when `VITE_BASE_URL` is not set. Before deployment, list only the real frontend origins. |
 | Medium | Move the Supabase `e.code` lookup from `auth_logic` into `data_access` (section 6.3), and update `test_db_lets_auth_error_through` to match. |
 | Medium | Sign-up skips email verification (`email_confirm: True`). Decide before public launch. |

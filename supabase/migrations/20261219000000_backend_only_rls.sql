@@ -1,5 +1,5 @@
 -- With Users can manage their own .... policy, any logged-in user can take their access token and call Supabase directly, skipping FastAPI. 
--- For example: POST https://<project>.supabase.co/rest/v1/chunks with the public anon key. they were have all rights.
+-- For example: POST https://<project>.supabase.co/rest/v1/chunks with the public anon key. they had all rights.
 
 drop policy "Users can manage their own chunks"    on public.chunks;
 drop policy "Users can manage their own documents" on public.documents;
