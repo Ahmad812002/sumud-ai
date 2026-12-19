@@ -9,13 +9,12 @@ error handlers in main.py run exactly as in production.
 import json, pytest, exceptions
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-import clients.open_ai_client as open_ai_client
+from routers.dependencies import get_current_user
 
 # main.py imports modules that build the real LLM client on import.
 # Swap in a dummy first, so importing the app never needs keys or the network.
-with patch.object(open_ai_client, "initialize_client", lambda: None):
-    import main
-    from routers import chat
+import main
+from routers import chat
 
 URL = "/api/v1/chat/stream"
 
@@ -26,12 +25,14 @@ URL = "/api/v1/chat/stream"
 def client():
     # raise_server_exceptions=False: an unhandled error becomes a 500 response,
     # like in production, instead of crashing the test.
-    return TestClient(main.app, raise_server_exceptions=False)
+    main.app.dependency_overrides[get_current_user] = lambda: "test-user-id"
+    yield TestClient(main.app, raise_server_exceptions=False)
+    main.app.dependency_overrides.clear()
 
 
 def streams(*items):
     """A fake process_chat_stream that yields text pieces, or raises an item if it is an exception."""
-    def _fake(message):
+    def _fake(message, user_id):
         for item in items:
             if isinstance(item, Exception):
                 raise item
@@ -41,7 +42,7 @@ def streams(*items):
 
 def fails_on_call(error):
     """A fake process_chat_stream that fails before any text exists (e.g. the provider is down)."""
-    def _fake(message):
+    def _fake(message, user_id):
         raise error
     return _fake
 
