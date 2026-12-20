@@ -91,6 +91,7 @@ HTTP layer. One router file per resource; each endpoint calls one `business_logi
 | Method and path | Router | Calls |
 |---|---|---|
 | `POST /signup` | `auth.py` | `auth_logic.sign_up_user` |
+| `POST /resend-confirmation` | `auth.py` | `auth_logic.resend_confirmation_email` |
 | `POST /chat` | `chat.py` | `chat_logic.process_chat` |
 | `POST /chat/stream` **(streaming branch)** | `chat.py` | `chat_logic.process_chat_stream` |
 | `POST /scorer` | `scorer.py` | `scorer_logic.run_scorer` |
@@ -306,10 +307,14 @@ Check the cheap things first: shape (Pydantic), duplicate, empty, extension, len
 
 - **Provider**: Supabase Auth stores accounts and hashes passwords. A Supabase Postgres table `profiles` holds one row per user, with `id` equal to the auth user's id. (The database decision in design doc 002 is still open; this is what the code uses today.)
 - **Endpoint**: `POST /api/v1/signup` with body `{"email": "...", "password": "..."}`.
-  - Validation (router, Pydantic): `email` must be a valid email (`EmailStr`, needs the `email-validator` package); `password` must be at least 8 characters. A failure returns FastAPI's 422.
+  - Validation (router, Pydantic): `email` must be a valid email (`EmailStr`, needs the `email-validator` package); `password` must be at least 15 characters, with an uppercase letter, a lowercase letter, a digit and a special character (any symbol). A failure returns FastAPI's 422.
   - Success: `201 {"user_id": "<uuid>"}`.
 - **Flow**: `routers/auth.py` -> `auth_logic.sign_up_user` -> `db.create_auth_user` (email is stripped and lowercased) -> `db.create_profile_user` -> rollback with `db.delete_auth_user` if the profile insert fails (section 5.6).
-- Accounts are created with the admin API and `email_confirm: True`. No confirmation email is sent, and the user can log in immediately. This means we do not yet check that the person owns the email (section 13).
+- **Email confirmation**: accounts are created with the admin API and `email_confirm: False`. After the profile is created, `db.send_confirmation_email` asks Supabase to email a confirmation link. If sending fails, the error is logged and the account is kept.
+  - Until the link is clicked, `POST /api/v1/signin` returns 403 "Please confirm your email first" (`EmailNotConfirmedError`).
+  - `POST /api/v1/resend-confirmation` with body `{"email": "..."}` sends the email again and returns 202.
+  - Dashboard settings: "Confirm email" must be on, and the Site URL is the page people land on after clicking the link.
+  - Supabase's built-in sender only emails members of our Supabase organization, so real users need a custom SMTP provider (section 13).
 
 ### 6.2 What is not built yet
 
@@ -505,12 +510,12 @@ Error-handling code runs rarely, so it is the least-tested code; test it on purp
 | High | Re-tune the distance thresholds with real English and German queries after the embedding choice (log distances for related and unrelated texts). |
 | High | Choose a stronger multilingual model for cover letters and CVs (section 8.1). |
 | High | Make "nothing relevant found" an explicit, visible result in the scorer instead of an OK response with an empty value. |
+| High | Confirmation emails only reach members of our Supabase organization. Before public launch, set up a custom SMTP provider and change the Site URL from localhost to the live address. |
 | Medium | `open_ai_client.initialize_client` raises `ConfigurationError` inside its `try`, so it is re-wrapped as `ExternalServiceError` (502). Move the env var check above the `try`. |
 | Medium | `is_document_exists` (`data_access/embeddings.py`): its own `.get()` call is not wrapped. Wrap it in `VectorStoreError`. |
 | Medium | `llm.py` and `routers/chat.py` build the LLM client at import time, and the chat router imports a client (layer violation). Remove it from the router; call `initialize_client()` inside `_call_llm`. |
 | Medium | Move the Supabase `e.code` lookup from `auth_logic` into `data_access` (section 6.3), and update `test_db_lets_auth_error_through` to match. |
 | Medium | Move `nomic.login` from `open_ai_client.py` to `embedding_client.py` (one provider per file). |
-| Medium | Sign-up skips email verification (`email_confirm: True`). Decide before public launch. |
 | Medium | Logging: add `logging.basicConfig` at startup, log `exc.details` in the global handler, and remove the remaining `print` calls (`routers/documents.py`, `routers/cover_letter.py`, and the streaming code). |
 | Medium | `routers/documents.py` and `routers/initialize_router.py` still use `try/except` with `HTTPException`; two document routes call `data_access` directly, and `routers/scorer.py` imports `data_access`. `upload_cv` fingerprints the temporary file before saving it. Refactor to the router rules. |
 | Medium | Add a backend `.env.example`. |

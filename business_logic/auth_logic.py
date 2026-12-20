@@ -19,7 +19,19 @@ def sign_up_user(email: str, password: str) -> str:
         except Exception:
             logger.critical("Orphan auth user, delete manually: %s", user_id, exc_info=True)
         raise
+    try:
+        db.send_confirmation_email(email)
+    except (AuthError, exceptions.ExternalServiceError):
+        logger.error("Confirmation email not sent for user %s", user_id, exc_info=True)
     return user_id
+
+def resend_confirmation_email(email: str) -> None:
+    try:
+        db.send_confirmation_email(email)
+    except AuthError as e:
+        raise exceptions.ExternalServiceError(
+            "Could not send the email. Please wait a minute and try again."
+        ) from e
 
 def translate_auth_error(e: AuthError) -> exceptions.SumudError:
     code = getattr(e, "code", None)            # check what your supabase version exposes

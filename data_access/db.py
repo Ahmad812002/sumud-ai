@@ -42,7 +42,7 @@ def create_auth_user(email: str, password: str) -> str:
         res = client.auth.admin.create_user({
             "email": email.strip().lower(),
             "password": password,
-            "email_confirm": True,  # mark as confirmed so they can log in right away, but apply it later for security and 2FA.
+            "email_confirm": False,  #confirm by email while signing up
         })
     except AuthError:
         raise
@@ -52,6 +52,15 @@ def create_auth_user(email: str, password: str) -> str:
         raise exceptions.VectorStoreError("Sign up failed", details={"reason": "Supabase returned no user"})
     
     return res.user.id
+
+def send_confirmation_email(email: str) -> None:
+    client = get_supabase_auth_client()
+    try:
+        client.auth.resend({"type": "signup", "email": email.strip().lower()})
+    except AuthError:
+        raise
+    except Exception as e:
+        raise exceptions.ExternalServiceError("Could not send the confirmation email") from e
 
 def create_profile_user(user_id):
     try:

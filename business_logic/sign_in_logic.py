@@ -7,6 +7,8 @@ def sign_in_user(email: str, password: str) -> dict:
     try:
         return db.auth_user(email, password)
     except AuthError as e:
+        if getattr(e, "code", None) == "email_not_confirmed":
+            raise exceptions.EmailNotConfirmedError("Please confirm your email first") from e
         # Supabase gives the same error for both cases, so check the email ourselves.
         if not db.auth_email_exists(email):
             raise exceptions.UserNotFoundError("No account found for this email") from e
