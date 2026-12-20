@@ -1,40 +1,7 @@
 from supabase_auth.errors import AuthError
 from clients.supabase_client import get_supabase, get_supabase_auth_client
 import exceptions
-from clients.chromadb_client import get_chroma_client
-
-def get_preferences_collection():
-    try:
-        return get_chroma_client().get_or_create_collection(name="preferences")
-    except Exception as e:
-        raise exceptions.VectorStoreError("Failed to get preferences collection") from e   
-
-
-def get_embeddings_collection():
-    try:
-        return get_chroma_client().get_or_create_collection(name="embeddings")
-    except Exception as e:
-        raise exceptions.VectorStoreError("Couldn't get embeddings collection") from e
-
-def get_records():
-    try:
-        collection = get_embeddings_collection().get()
-        if(collection is None or 'ids' not in collection or len(collection['ids']) == 0):
-            return None
-        return collection
-    except Exception as e: 
-        raise exceptions.VectorStoreError("Failed to get documents") from e
-
-# Remove every chunk that belongs to one file.
-def delete_chunks_by_fingerprint(fingerprint):
-    get_embeddings_collection().delete(where={"fingerprint": fingerprint})
-
-# Remove chunks of every CV except the one just stored.
-def delete_old_cv_chunks(keep_fingerprint):
-    get_embeddings_collection().delete(
-        where={"$and": [{"type": "cv"}, {"fingerprint": {"$ne": keep_fingerprint}}]}
-    )
-
+from datetime import datetime, timezone
 
 def create_auth_user(email: str, password: str) -> str:
     client = get_supabase()
@@ -74,7 +41,8 @@ def delete_auth_user(user_id: str) -> None:
 def update_profile_preferences(user_id: str, preferences: str) -> None:
     try:
         res = (get_supabase().table("profiles")
-               .update({"preferences": preferences})
+               .update({"preferences": preferences,
+                        "updated_at": datetime.now(timezone.utc).isoformat()})
                .eq("id", user_id)
                .execute())
     except Exception as e:
@@ -152,7 +120,7 @@ def refresh_session(refresh_token: str) -> dict:
     try:
         res = client.auth.refresh_session(refresh_token)
     except AuthError as e:
-        raise exceptions.InvalidTokenError("Your session has expired. Please log in again.") from e
+        raise exceptions.InvalidTokenError("Invalid or expired refresh token.") from e
     except Exception as e:
         raise exceptions.ExternalServiceError("Could not refresh the session") from e
 
