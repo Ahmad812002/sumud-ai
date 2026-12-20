@@ -1,7 +1,7 @@
 import exceptions
-from data_access.embeddings import search_embedding, store_embeddings, get_embeddings_collection
+from data_access.embeddings import search_embedding, insert_embeddings
 from data_access import document_reader
-from clients.embedding_client import get_embeddings
+from clients.embedding_client import embed_texts
 from config.settings import THRESHOLD, DEFAULT_N_RESULTS, CHUNK_SIZE, OVERLAP_SIZE
 
 
@@ -13,24 +13,24 @@ def chunk_text(text):
         chunks.append(text[i:i+CHUNK_SIZE])
     return chunks 
 
-def find_relevant_chunks(query_vector: str, n_results=DEFAULT_N_RESULTS, threshold=THRESHOLD):
+def find_relevant_chunks(user_id, query_vector: list[float], n_results=DEFAULT_N_RESULTS, threshold=THRESHOLD):
     relative_chunks = search_embedding(
                             query_vector,
                             n_results,
+                            user_id,
+                            threshold
                         )
-    return [r for r in relative_chunks if r["distance"] <= threshold ]
+    return relative_chunks
     
-def process_before_store_embedding(file_path, file_name, fingerprint, _type):
+def process_before_store_embedding(file_path, user_id, document_id, file_name):
     text_document = document_reader.read_document(file_path)
     if(text_document.strip() == ""):
         raise exceptions.EmptyFileError("The file is empty")
         
     chunks = chunk_text(text_document)
 
-    vectors = get_embeddings(chunks)
+    embedded_vectors = embed_texts(chunks, "document", file_name)
     # prepare chunk_id (doc_id) to be <fingerprint_chunk number> which is chunk_id
-    # same as this c9d2d9250a5e7ae4a1482a18aae25de790a6384278e7595c24f789018f6960ba_4
-    ids = [f"{fingerprint}_{i}" for i in range(len(chunks))]
 
-    store_embeddings(ids, chunks, vectors, _source=file_name, _fingerprint=fingerprint, _type=_type)
-    return len(ids)
+    rows = insert_embeddings(user_id, document_id, chunks, embedded_vectors)
+    return rows

@@ -7,10 +7,7 @@ def sign_in_user(email: str, password: str) -> dict:
     try:
         return db.auth_user(email, password)
     except AuthError as e:
-        # Supabase gives the same error for both cases, so check the email ourselves.
-        if not db.auth_email_exists(email):
-            raise exceptions.UserNotFoundError("No account found for this email") from e
-        raise exceptions.AuthenticationError("Incorrect password") from e
+        raise exceptions.AuthenticationError("The email or password is incorrect.") from e
 
 
 def sign_out_user(token: str, all_devices: bool = False) -> None:

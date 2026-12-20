@@ -4,12 +4,10 @@ python-multipart
 pydantic
 openai
 python-dotenv
-nomic
-chromadb-client
-numpy
 python-docx
 requests
 pypdf
-pytest
 supabase
 email-validator
+pytest
+google-genai
