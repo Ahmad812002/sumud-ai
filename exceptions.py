@@ -17,6 +17,7 @@ class InvalidInputError(SumudError): pass
 class UserAlreadyExistsError(SumudError): pass
 class NoRelevantContextError(SumudError): pass
 class AuthenticationError(SumudError): pass   # account exists, wrong password
+class EmailNotConfirmedError(SumudError): pass   # right password, but the email link was not clicked yet
 class UserNotFoundError(SumudError): pass     # no account with this email (new function in supabase db)
 class InvalidTokenError(SumudError): pass # check for expired user Token 
 

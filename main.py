@@ -54,6 +54,7 @@ STATUS_MAP = {
     exceptions.ConfigurationError: 500,
     exceptions.UserAlreadyExistsError: 409,
     exceptions.AuthenticationError: 401,
+    exceptions.EmailNotConfirmedError: 403,
     exceptions.InvalidTokenError: 401,
     exceptions.UserNotFoundError: 404,
     exceptions.DatabaseError: 503,

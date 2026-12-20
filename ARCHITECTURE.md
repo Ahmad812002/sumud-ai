@@ -94,6 +94,7 @@ HTTP layer. One router file per resource; each endpoint calls one `business_logi
 | Method and path | Router | Calls | Token |
 |---|---|---|---|
 | `POST /signup` | `auth.py` | `auth_logic.sign_up_user` | no |
+| `POST /resend-confirmation` | `auth.py` | `auth_logic.resend_confirmation_email` | no |
 | `POST /signin` | `sign_in.py` | `sign_in_logic.sign_in_user` | no |
 | `POST /refresh` | `sign_in.py` | `sign_in_logic.refresh_user_session` (body: `refresh_token`) | no |
 | `POST /signout` | `sign_in.py` | `sign_in_logic.sign_out_user` (`?all_devices=true` signs out everywhere) | yes (`get_current_token`) |
@@ -351,12 +352,18 @@ Check the cheap things first: shape (Pydantic), token, duplicate, empty, extensi
 
 | Endpoint | Body | Success | Failures |
 |---|---|---|---|
-| `POST /signup` | `{"email", "password"}` (`EmailStr`; password at least 10 characters) | 201 `{"user_id"}` | 409 email exists, 400 weak password, 422 invalid shape |
-| `POST /signin` | `{"email", "password"}` | 200 `{access_token, refresh_token, expires_in, token_type, user_id}` | 401 wrong email or password (one message for both) |
+| `POST /signup` | `{"email", "password"}` (`EmailStr`; password at least 15 characters, with an uppercase letter, a lowercase letter, a digit and a special character) | 201 `{"user_id"}` | 409 email exists, 400 weak password, 422 invalid shape |
+| `POST /resend-confirmation` | `{"email"}` | 202 | 502 email could not be sent (wait a minute and retry) |
+| `POST /signin` | `{"email", "password"}` | 200 `{access_token, refresh_token, expires_in, token_type, user_id}` | 401 wrong email or password (one message for both), 403 email not confirmed yet |
 | `POST /refresh` | `{"refresh_token"}` | 200, same shape as sign-in | 401 invalid, expired or already used refresh token |
 | `POST /signout` | none; `Authorization` header | 204 | 401 |
 
-- **Sign-up flow**: `routers/auth.py` -> `auth_logic.sign_up_user` -> `db.create_auth_user` (email stripped and lowercased) -> `db.create_profile_user` -> rollback with `db.delete_auth_user` if the profile insert fails (section 5.6). Accounts are created with the admin API and `email_confirm: True`: no confirmation email is sent, so we do not yet check that the person owns the email (section 13).
+- **Sign-up flow**: `routers/auth.py` -> `auth_logic.sign_up_user` -> `db.create_auth_user` (email stripped and lowercased) -> `db.create_profile_user` -> rollback with `db.delete_auth_user` if the profile insert fails (section 5.6).
+- **Email confirmation**: accounts are created with the admin API and `email_confirm: False`. After the profile is created, `db.send_confirmation_email` asks Supabase to email a confirmation link. If sending fails, the error is logged and the account is kept.
+  - Until the link is clicked, `POST /signin` returns 403 "Please confirm your email first" (`EmailNotConfirmedError`).
+  - `POST /resend-confirmation` with body `{"email"}` sends the email again and returns 202.
+  - Dashboard settings: "Confirm email" must be on, and the Site URL is the page people land on after clicking the link.
+  - Supabase's built-in sender only emails members of our Supabase organization, so real users need a custom SMTP provider (section 13).
 - **Sign-in flow**: `sign_in_logic.sign_in_user` -> `db.auth_user` (uses `get_supabase_auth_client()`, section 3). Supabase gives the same error for "no account" and "wrong password", and so do we: one `AuthenticationError` (401) with one message. Telling the two apart would let anyone check which emails have accounts. (Sign-up's 409 still tells; see section 13.)
 - **Token check** (`get_current_user`): `auth_logic.get_current_user_id` -> `db.get_user_id_from_token` -> `supabase.auth.get_user(token)`. This is one network call to Supabase per protected request. Expired or invalid -> `InvalidTokenError` (401).
 - **Sign-out**: `db.sign_out_session(token, "local" | "global")` revokes the session. The refresh token stops working at once; an access token already issued can stay valid until it expires.
@@ -669,7 +676,7 @@ Run these in Swagger (`/docs`) after any change to auth, ingestion, retrieval or
 Auth:
 
 1. Sign up with a new email: **201** and a `user_id`; a `profiles` row exists.
-2. Sign up again with the same email: **409**. A password under 10 characters: **422**.
+2. Sign up again with the same email: **409**. A password under 15 characters, or one without an uppercase letter, lowercase letter, digit or special character: **422**.
 3. Sign in: **200** with both tokens. Wrong password or unknown email: **401**, with the same message.
 4. Any protected endpoint without Authorize: **401**.
 5. Refresh with the `refresh_token` in the body: **200** and new tokens.
@@ -701,6 +708,7 @@ Error-handling code runs rarely, so it is the least-tested code; test it on purp
 | High | Re-tune `THRESHOLD` and `CHAT_THRESHOLD` for Gemini Embedding 2 with real English and German queries (section 7.5). |
 | High | When nothing passes the threshold (scorer raises `NoRelevantContextError`, 422), log the closest distance found, for example "best match 0.36, threshold 0.33" (metadata only, no text, section 9). This needs one extra search without the threshold (`match_count=1`, high `max_distance`). Gives real numbers for re-tuning: in testing, a CV chunk matched at 0.327, just under `THRESHOLD` 0.33. |
 | High | Choose a stronger multilingual model for cover letters and CVs (section 8.1). |
+| High | Confirmation emails only reach members of our Supabase organization. Before public launch, set up a custom SMTP provider and change the Site URL from localhost to the live address. |
 | Medium | Chat stream rules 1, 2 and 5 (section 8.2): `process_chat_stream` is a generator function, so early failures become an `error` event inside a 200; the router sends `str(e)` of every exception and uses `print`; the router is `async def` with a blocking generator. |
 | Medium | Tests: finish `test_llm.py`, then add tests for sign-in, refresh, sign-out and the token check (`get_current_user`). |
 | Medium | `GET /get_cv` reads the shared local `knowledge_base/cv`, not the user's CV; it returns `/cv/<file>`, but `main.py` mounts no static folder, so that link does not load; and it raises `HTTPException` in the router. Redesign: per-user storage (for example Supabase Storage) together with the `type` column below. |
@@ -712,7 +720,6 @@ Error-handling code runs rarely, so it is the least-tested code; test it on purp
 | Low | `clients/llm.py:96`: `_read_stream` passes the hard-coded name `"chat_streamer"` to `_to_sumud_error` instead of its `feature` parameter, so the log names the wrong feature if another stream is added. |
 | Medium | CORS in `main.py`: `origins` contains `"*"` together with `allow_credentials=True`, so any website may call the API from a browser; it also contains `None` when `VITE_BASE_URL` is not set. Before deployment, list only the real frontend origins. |
 | Medium | Move the Supabase `e.code` lookup from `auth_logic` into `data_access` (section 6.3), and update `test_db_lets_auth_error_through` to match. |
-| Medium | Sign-up skips email verification (`email_confirm: True`). Decide before public launch. |
 | Medium | Logging: add `logging.basicConfig` at startup, log `exc.details` in the global handler, and remove the remaining `print` (`routers/chat.py`). |
 | Medium | Frontend: build `ApiError` in `api.js`, show errors by status and message (handle both 422 body shapes), loading states for 60-90 second AI calls. |
 | Medium | Per-feature LLM timeouts and reasoning effort. |

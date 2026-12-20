@@ -7,6 +7,8 @@ def sign_in_user(email: str, password: str) -> dict:
     try:
         return db.auth_user(email, password)
     except AuthError as e:
+        if getattr(e, "code", None) == "email_not_confirmed":
+            raise exceptions.EmailNotConfirmedError("Please confirm your email first") from e
         raise exceptions.AuthenticationError("The email or password is incorrect.") from e
 
 
