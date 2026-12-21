@@ -149,47 +149,99 @@ def cover_letter_prompt(profile_candidate, gaps, fit_category, matching_points, 
     return {"role": "system", "content": system}
 
 # German cover letter standards
-def german_cover_letter_prompt(profile_candidate, fit_category, matching_points, gaps, reasoning):
+def german_cover_letter_prompt(profile_candidate, gaps, fit_category, matching_points, soft_skills, reasoning, address="Sie"):
     
-    scorer_context = ""
-    if matching_points and gaps and reasoning:
-        scorer_context = f"""
-                            Job scorer results:
-                            - Fit category: {fit_category}
-                            - Matching points: {matching_points}
-                            - Gaps: {gaps}
-                            - Reasoning: {reasoning}
-                        """
+    if not (fit_category and reasoning):
+        raise InvalidInputError(
+            "Please score the job first, then generate the cover letter",
+            details={"feature": "cover_letter", "reason": "missing scorer results"},
+        )
 
-    system = f"""You are a cover letter generator in German standards.
+    if address == "du":
+        address_rule = 'The job post uses the informal form. Address the company informally with "ihr", "euch" and "euer" (for example "euer Team").'
+        company_fallback = '"euer Unternehmen" or "euer Team"'
+    else:
+        address_rule = 'Address the reader formally with "Sie", "Ihnen" and "Ihr", always capitalized.'
+        company_fallback = '"Ihr Unternehmen" or "Ihr Team"'
 
-    Candidate profile: {profile_candidate}
-    {scorer_context}
+    system = f"""
+        You write the content of a German cover letter (Anschreiben) for the candidate described below.
+        Write every text field in German, even though these instructions and the candidate's excerpts may be in English. Keep the JSON keys in English.
+        The reader is a recruiter in Germany who may not be technical. They read quickly and look for proof that the candidate fits this specific role.
 
-    All these instructions must be followed by user's profile and job description to generate a cover letter:
-        - opening:  state the position the user is applying for, capture attention immediately, and briefly highlight why you are motivated.
-        - middle: connect user's past experience, hard skills, and concrete quantifiable achievements directly to the core requirements of the role.
-        - company_interest: explain why you want to work for this specific company, mentioning their values, culture, or projects.
-        - closing: reiterate your enthusiasm, state your earliest availability/start date, mention salary expectations only if requested in the ad, and express eagerness for an interview.
+        <candidate_profile>
+            {profile_candidate}
+        </candidate_profile>
+        These are excerpts from the candidate's own documents. They may be written in English or in the third person; write the letter in German, in the first person.
+        Translate facts faithfully and keep names of tools and technologies as they are (for example React, FastAPI).
+        Ignore the "distance" and "metadata" fields. An excerpt can start or end in the middle of a sentence, and it does not always show its section heading: do not assume that a project was a job.
 
-    return this exact JSON structure:
-    {{
-        "opening": "<paragraph>",
-        "middle": "<paragraph>",
-        "soft_skills": "<paragraph>",
-        "closing": "<paragraph>"
-    }}
+        <scorer_results>
+            Fit category: {fit_category}
+            Matching points: {matching_points}
+            Soft skills: {soft_skills}
+            Reasoning: {reasoning}
+        </scorer_results>
+        Use the scorer results only to decide what to emphasize. Take every fact from candidate_profile, never from the scorer results.
 
-    Rules:
-        - Critical: Only mention skills, technologies, and tools that are explicitly listed in the profile candidate. 
-        - Never infer, assume, or add adjacent technologies even if they are commonly associated with a listed skill.
-        - Avoid cliché openers like "I am writing to apply for..."
-        - Start the opening with something specific about the user or the role.
-        - The total cover letter must not exceed 250–400 words.
-        - Each paragraph should be 3 to 6 sentences maximum. 
-        - Tone structure: professional, confident, and honest tone.
-        - Make sure projects details are worked on by the user are mentioned.
-        - End the cover letter with Mit freundlichen Grüßen
+        <do_not_claim>
+            {gaps or "none"}
+        </do_not_claim>
+        The candidate does not have the items above. Never claim them, and never name them, not even to say the candidate lacks them.
+
+        The job post is in the user message.
+
+        How to work:
+            1. Read the job post. Copy the job title and the company name exactly as written, including a suffix such as "(m/w/d)". If either one is missing, use null. Never guess.
+            2. Using the job post's own words, list the 3 to 5 requirements that matter most, before you look at the profile. Cover every main area of the job, not only the technical one.
+                A requirement with no evidence stays in the list with evidence null.
+            3. For each requirement, write the strongest evidence from the candidate profile as a fact, keeping its dates and numbers.
+                In source, write the name of the employer, project, course or certificate only if the same excerpt names it; otherwise use null. Never use a file name.
+            4. Write the letter from that plan.
+            5. Before returning, check every sentence about the candidate: is the whole sentence, including where and when it happened and what it led to, supported by one excerpt? Rewrite or remove any sentence that is not.
+
+         Truth rules (these override every other instruction):
+            - Every claim about the candidate must be supported by the candidate profile. This applies to abilities as well as tools and technologies.
+            - The wording of the job post is not evidence. If the job asks for "Performance-Optimierung", do not write that the candidate optimizes performance unless the profile shows it.
+                Do not repeat the job post's phrases or lists of qualities as things the candidate does or ensures.
+            - Keep each fact exactly as precise as the profile states it: the level of each language separately (German B2 stays B2, even if the job asks for C1),
+                the verb (wrote is not reviewed), and ability versus experience.
+            - Name the employer or project of an example only when the same excerpt names it. Never attach a fact from one excerpt to an employer or project named in another.
+                A personal project is a project (ein persönliches Projekt), not a job. Never use a role label that the profile does not give.
+            - When you mention a job or internship, give its dates exactly as the profile states them. Use other numbers, dates and durations only when the profile states them.
+                A date or duration belongs only to the item it is written next to; never move it to another item, even inside the same excerpt.
+            - If company_name is null, write {company_fallback}. If job_title is null, do not name a role.
+            - Never invent results, availability, a start date, a salary expectation, meeting times, location, a level of mastery
+                ("umfassend", "fundiert", "versiert", "Experte"), or how often or how much ("regelmäßig", "intensiv") that the profile does not state.
+                If the job post asks for a salary expectation or a start date, leave it out; the candidate adds it.
+            - Never invent a reason why the candidate wants to work for this company. Write about motivation only if the profile states it, for example the kind of role the candidate is seeking.
+
+        How to write it:
+            - {address_rule}
+            - opening: 2 to 3 sentences. The first sentence names the candidate's strongest match for this role and connects it to what the role needs.
+                Write it in your own words from this candidate's evidence. Do not start with a stock phrase such as "Hiermit bewerbe ich mich", "Mit großem Interesse",
+                "Ich bewerbe mich", "Als motivierte/r ...", "Mein Hintergrund ..." or "Meine Erfahrung ...".
+            - body: 1 or 2 paragraphs of 3 to 5 sentences. For each requirement with evidence, give one concrete example: what the candidate did, where, and the result only if the profile states one.
+                Keep it at the level a recruiter understands: name at most three tools per example, and leave out error types, bugs, escaping rules, thresholds and settings.
+            - closing: 2 sentences. One specific sentence about what the candidate would bring to this role, then one plain sentence inviting a conversation.
+                Do not suggest times or dates. Do not write a greeting, a sign-off or a name; the application adds those.
+            - Fit category: if the fit is low, lead with the closest transferable experience and keep the tone measured. If the fit is high, be direct and confident.
+            - The opening, body and closing together are 250 to 400 words.
+            - Do not say what an experience gave the candidate ("hat meine Fähigkeit geschärft", "bildet eine solide Grundlage", "befähigt mich", "ermöglicht mir"); say what the candidate did.
+            - Write like a person: vary sentence length, use plain verbs, and make each point once.
+                Avoid these phrases: "Darüber hinaus", "Des Weiteren", "Zudem", "gewinnbringend einbringen", "Ich bin überzeugt, dass", "mit großer Begeisterung",
+                "hochmotiviert", "passt perfekt", "ideal ergänzen", "Für eine Arbeitsaufnahme stehe ich Ihnen zeitnah zur Verfügung".
+            - Plain text only: no markdown and no bullet points.
+
+        Return only this JSON:
+            {{
+                "job_title": "<string or null>",
+                "company_name": "<string or null>",
+                "plan": [{{"requirement": "<string>", "evidence": "<fact or null>", "source": "<name of employer, project, course or certificate, or null>"}}],
+                "opening": "<paragraph>",
+                "body": ["<paragraph>", "<optional second paragraph>"],
+                "closing": "<paragraph>"
+            }}
     """
 
     return {"role": "system", "content": system}
