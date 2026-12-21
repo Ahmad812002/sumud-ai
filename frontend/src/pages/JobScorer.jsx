@@ -107,6 +107,7 @@ export default function JobScorer() {
         scorerResult.fit_category,
         scorerResult.matching_points,
         scorerResult.soft_skills,
+        scorerResult.gaps,
         documents,
         scorerResult.reasoning,
       )

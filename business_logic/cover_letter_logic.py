@@ -7,15 +7,17 @@ GERMAN_WORDS = {"die", "der", "das", "und", "für", "sie", "wir", "mit",
                 "von", "auf", "suchen", "stelle", "kenntnisse", "erfahrung"}
 
 
-def run_cover_letter(profile_chunks, job_description, fit_category, matching_points=None, soft_skills=None, reasoning=""):
+
+def run_cover_letter(profile_chunks, job_description, gaps, fit_category, matching_points=None, soft_skills=None, reasoning=""):
     language = detect_language(job_description)
 
     build_prompt = german_cover_letter_prompt if language == "German" else cover_letter_prompt
-    prompt = build_prompt(profile_chunks,
-        fit_category,
-        matching_points or [],     # None -> fresh empty list for this call
-        soft_skills or [],
-        reasoning,
+    prompt = build_prompt(profile_candidate=profile_chunks,
+        gaps=gaps,
+        fit_category=fit_category or [],     # None -> fresh empty list for this call
+        matching_points=matching_points or [],
+        soft_skills=soft_skills or [],
+        reasoning=reasoning,
     )
 
     cover_letter_response = llm_cover_letter(prompt, job_description)
@@ -33,8 +35,10 @@ def format_cover_letter_json(ai_reply):
     except json.JSONDecodeError as e:
         raise exceptions.LLMResponseError("The AI response could not be parsed") from e
     return {
+        "job_title": result['job_title'],
+        "company_name": result['company_name'],
+        "plan": result['plan'],
         "opening": result['opening'],
-        "middle": result['middle'],
-        "soft_skills": result['soft_skills'],
+        "body": result['body'],
         "closing": result['closing']
     }
