@@ -1,249 +1,288 @@
-import { useId, useRef, useState } from 'react'
-import { scrollBehavior } from '../lib/motion'
-import { Check, Copy, Download, Minus, PenLine, Sparkle } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, BookmarkCheck, BookmarkPlus, PenLine, X } from 'lucide-react'
 import { scoreJob, generateCoverLetter } from '../services/api'
 import AppPage, { Spinner } from '../components/app/AppPage'
 import Button from '../components/ui/Button'
-import ScoreRing from '../components/ui/ScoreRing'
+import ErrorNotice from '../components/feedback/ErrorNotice'
+import LetterEditor from '../components/app/LetterEditor'
+import ScorePill from '../components/app/ScorePill'
+import ScoreResult from '../components/app/ScoreResult'
 import { useToast } from '../components/app/toast-context'
-import { scoreTone } from '../lib/score'
+import { useSession } from '../auth/useSession'
+import { JOB_POSTS } from '../demo/sample'
+import { useStored } from '../lib/store'
+import { ago, guessJob, useApplications, useScores } from '../lib/applications'
+import { scrollBehavior } from '../lib/motion'
 
 const MIN_LENGTH = 50
+const SLOW_AFTER = 9000
 
-/** The backend's error detail when it sent one, otherwise a plain fallback. */
-const errorDetail = (err, fallback) =>
-  err.response?.data?.detail ?? (err.response ? fallback : 'Can’t reach the Sumud server. Check that the backend is running.')
+const jobName = ({ title, company }) => [title || 'Untitled job', company].filter(Boolean).join(', ')
 
-function ResultSkeleton() {
+function Scoring({ onCancel }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER)
+    return () => clearTimeout(timer)
+  }, [])
   return (
-    <div className="card mt-6 p-6 md:p-8" aria-hidden="true">
-      <div className="flex items-center gap-6">
-        <div className="skeleton h-[104px] w-[104px] rounded-full" />
+    <div className="card p-6 md:p-8">
+      <div className="flex items-center justify-between gap-4">
+        <p role="status" className="text-[15.5px] text-fg">
+          {slow ? 'Still reading. Long posts can take up to a minute.' : 'Reading the post and looking through your documents…'}
+        </p>
+        <Button variant="ghost" size="sm" onClick={onCancel}><X aria-hidden="true" /> Cancel</Button>
+      </div>
+      <div className="mt-7 flex items-center gap-7" aria-hidden="true">
+        <div className="skeleton h-28 w-28 shrink-0 !rounded-full" />
         <div className="flex-1 space-y-3">
-          <div className="skeleton h-6 w-40" />
-          <div className="skeleton h-4 w-full" />
-          <div className="skeleton h-4 w-3/4" />
+          <div className="skeleton h-4 w-2/5" />
+          <div className="skeleton h-7 w-3/5" />
         </div>
       </div>
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        {[0, 1].map(i => (
-          <div key={i} className="space-y-2.5">
-            <div className="skeleton h-4 w-24" />
-            <div className="skeleton h-4 w-full" />
-            <div className="skeleton h-4 w-5/6" />
-          </div>
-        ))}
+      <div className="mt-8 space-y-3" aria-hidden="true">
+        {['w-full', 'w-11/12', 'w-2/3'].map(w => <div key={w} className={`skeleton h-4 ${w}`} />)}
       </div>
     </div>
   )
 }
 
-function PointList({ title, items, tone }) {
-  if (!items?.length) return null
-  const good = tone === 'good'
+function EarlierScores({ scores }) {
+  if (!scores.length) {
+    return (
+      <div className="rounded-[var(--r-lg)] border-[1.5px] border-dashed border-[var(--hairline-strong)] px-7 py-12 text-center">
+        <p className="text-[16px] font-semibold text-fg">Your result shows up here</p>
+        <p className="mx-auto mt-2 max-w-[40ch] text-[15px] leading-relaxed text-fg-2">
+          A score from 0 to 100, what you can already prove, and the gaps to think about before you apply.
+        </p>
+      </div>
+    )
+  }
   return (
-    <div>
-      <h3 className="t-label mb-3">{title}</h3>
-      <ul className="space-y-2.5">
-        {items.map((item, i) => (
-          <li key={i} className={`flex items-start gap-2.5 text-[15px] leading-relaxed ${good ? 'text-fg' : 'text-fg-2'}`}>
-            <span
-              className={`mt-[5px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full ${good ? 'bg-brand-green-soft text-brand-green' : 'bg-sunken text-fg-3'}`}
-              aria-hidden="true"
-            >
-              {good ? <Check size={11} strokeWidth={3} /> : <Minus size={11} strokeWidth={3} />}
-            </span>
-            {item}
+    <section aria-labelledby="earlier">
+      <h2 id="earlier" className="text-[16px] font-semibold text-fg">Earlier scores</h2>
+      <ul className="mt-3 space-y-2">
+        {scores.map(score => (
+          <li key={score.id}>
+            <Link to={`?score=${score.id}`} className="job-card flex items-center gap-4 no-underline">
+              <ScorePill score={score.result.fit_score} />
+              <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-fg">{jobName(score.job)}</span>
+              <span className="shrink-0 text-[13.5px] text-fg-3">{ago(score.createdAt)}</span>
+            </Link>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   )
 }
 
 export default function JobScorer() {
   const id = useId()
   const { toast } = useToast()
+  const session = useSession()
+  const [params, setParams] = useSearchParams()
+  const { scores, addScore, updateScore } = useScores()
+  const { applications, add, update } = useApplications()
+  const [draft, setDraft] = useStored('job-draft', '') // survives a reload or a trip to another page
   const inputRef = useRef(null)
+  const resultRef = useRef(null)
   const letterRef = useRef(null)
+  const request = useRef(null)
 
-  const [jobDescription, setJobDescription] = useState('')
   const [inputError, setInputError] = useState('')
-  const [scorerResult, setScorerResult] = useState(null)
-  const [coverLetter, setCoverLetter] = useState(null)
-  const [loadingScore, setLoadingScore] = useState(false)
-  const [loadingCover, setLoadingCover] = useState(false)
-  const [editableLetter, setEditableLetter] = useState('')
+  const [scoring, setScoring] = useState(false)
+  const [scoreError, setScoreError] = useState(null)
+  const [writing, setWriting] = useState(false)
+  const [letterError, setLetterError] = useState(null)
 
-  const handleScore = async e => {
+  const current = scores.find(s => s.id === params.get('score'))
+  const application = current && applications.find(app => app.scoreId === current.id)
+
+  useEffect(() => () => request.current?.abort(), [])
+
+  const score = async e => {
     e?.preventDefault()
-    if (jobDescription.trim().length < MIN_LENGTH) {
-      setInputError('Paste the full job post, including requirements and responsibilities.')
+    const jobText = draft.trim()
+    if (jobText.length < MIN_LENGTH) {
+      setInputError('That’s too short to score. Paste the whole post, including the requirements.')
       inputRef.current?.focus()
       return
     }
+    request.current?.abort()
+    const controller = (request.current = new AbortController())
+    setScoring(true)
+    setScoreError(null)
+    setLetterError(null)
+    setParams({})
+    requestAnimationFrame(() => {
+      if (window.innerWidth < 1024) resultRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+    })
     try {
-      setLoadingScore(true)
-      setScorerResult(null)
-      setCoverLetter(null)
-      const res = await scoreJob(jobDescription)
-      setScorerResult(res.data)
+      const result = await scoreJob(jobText, controller.signal)
+      const entry = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), job: guessJob(jobText), jobText, result, letter: '' }
+      addScore(entry)
+      setParams({ score: entry.id })
     } catch (err) {
-      console.error(err)
-      toast({ tone: 'error', title: 'Scoring failed', description: errorDetail(err, 'Something went wrong while scoring. Try again.') })
+      if (!controller.signal.aborted) setScoreError(err)
     } finally {
-      setLoadingScore(false)
+      if (request.current === controller) setScoring(false)
     }
   }
 
-  const handleGenerateCoverLetter = async () => {
+  const cancel = () => {
+    request.current?.abort()
+    request.current = null
+    setScoring(false)
+  }
+
+  const write = async () => {
+    const entry = current
+    const previous = entry.letter
+    setWriting(true)
+    setLetterError(null)
     try {
-      setLoadingCover(true)
-      // The scorer returns profile chunks as objects; the letter endpoint expects one text block.
-      const documents = scorerResult.profile_chunks.map(item => item.document).join('\n\n')
-
-      const res = await generateCoverLetter(
-        jobDescription,
-        scorerResult.fit_category,
-        scorerResult.matching_points,
-        scorerResult.soft_skills,
-        documents,
-        scorerResult.reasoning,
-      )
-
-      const letter = res.data
-      setCoverLetter(letter)
-      setEditableLetter(`${letter.opening}\n\n${letter.middle}\n\n${letter.soft_skills}\n\n${letter.closing}`)
-      requestAnimationFrame(() => letterRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }))
+      const parts = await generateCoverLetter(entry.jobText, entry.result)
+      const letter = [parts.opening, parts.middle, parts.soft_skills, parts.closing].filter(Boolean).join('\n\n')
+      updateScore(entry.id, { letter })
+      if (previous) {
+        toast({
+          tone: 'success', title: 'New version written',
+          action: { label: 'Keep the old one', onClick: () => updateScore(entry.id, { letter: previous }) },
+        })
+      } else {
+        requestAnimationFrame(() => letterRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }))
+      }
     } catch (err) {
-      console.error(err)
-      toast({ tone: 'error', title: 'Couldn’t write the cover letter', description: errorDetail(err, 'Try again in a moment.') })
+      setLetterError(err)
     } finally {
-      setLoadingCover(false)
+      setWriting(false)
     }
   }
 
-  // The PDF library is large (~400 KB), so it loads only when someone downloads.
-  const [pdfLoading, setPdfLoading] = useState(false)
-  const downloadPdf = async () => {
-    setPdfLoading(true)
-    try {
-      const { generateCoverLetterPDF } = await import('../utils/generatePDF.js')
-      generateCoverLetterPDF(editableLetter, jobDescription)
-    } catch (err) {
-      console.error(err)
-      toast({ tone: 'error', title: 'Couldn’t create the PDF', description: 'Copy the text instead, or try again.' })
-    } finally {
-      setPdfLoading(false)
-    }
+  const save = () => {
+    const { saved } = add({ ...current.job, score: current.result.fit_score, scoreId: current.id, jobText: current.jobText })
+    toast(
+      saved
+        ? { tone: 'success', title: 'Saved to your applications' }
+        : { tone: 'error', title: 'Your browser is out of space', description: 'The job is here until you close this tab. Clear old data in Settings to keep it.' },
+    )
   }
 
-  const copyLetter = async () => {
-    try {
-      await navigator.clipboard.writeText(editableLetter)
-      toast({ tone: 'success', title: 'Cover letter copied' })
-    } catch {
-      toast({ tone: 'error', title: 'Couldn’t copy', description: 'Select the text and copy it manually.' })
-    }
+  const rename = changes => {
+    updateScore(current.id, { job: { ...current.job, ...changes } })
+    if (application) update(application.id, changes)
   }
-
-  const score = scorerResult ? Number(scorerResult.fit_score) || 0 : 0
 
   return (
-    <AppPage title="Job Scorer" description="Paste a job post. Sumud checks it against your documents and tells you honestly how well you fit.">
-      <form onSubmit={handleScore} noValidate className="card p-5 md:p-7">
-        <div className="flex items-baseline justify-between">
-          <label htmlFor={`${id}-jd`} className="text-[15px] font-semibold text-fg">Job description</label>
-          <span className="tnum text-[12.5px] text-fg-3" aria-hidden="true">{jobDescription.length.toLocaleString()} characters</span>
-        </div>
-        <textarea
-          id={`${id}-jd`}
-          ref={inputRef}
-          className="field mt-2 min-h-[240px] resize-y p-4 leading-relaxed"
-          placeholder="Paste the full job post here…"
-          value={jobDescription}
-          onChange={e => {
-            setJobDescription(e.target.value)
-            if (inputError) setInputError('')
-          }}
-          aria-invalid={Boolean(inputError)}
-          aria-describedby={`${id}-jd-hint`}
-        />
-        <p id={`${id}-jd-hint`} role={inputError ? 'alert' : undefined} className={`mt-2 text-[13.5px] ${inputError ? 'text-brand-red' : 'text-fg-3'}`}>
-          {inputError || 'Include requirements, responsibilities and location for the most accurate score.'}
-        </p>
-        <div className="mt-5 flex justify-end">
-          <Button type="submit" size="lg" disabled={loadingScore} aria-busy={loadingScore} className="w-full sm:w-auto">
-            {loadingScore ? <><Spinner /> Scoring…</> : 'Score this job'}
-          </Button>
-        </div>
-      </form>
-
-      {loadingScore && <ResultSkeleton />}
-
-      {scorerResult && (
-        <section aria-label="Fit result" className="result-in card mt-6 p-6 md:p-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <ScoreRing score={score} active size={104} stroke={8} tone={scoreTone(score)} />
-            <div className="min-w-0">
-              <p className="t-label">Fit category</p>
-              <p className="t-display mt-1 text-[24px] leading-tight">{scorerResult.fit_category}</p>
-              <p className="mt-2 max-w-[62ch] text-[15px] leading-relaxed text-fg-2">{scorerResult.reasoning}</p>
-            </div>
+    <AppPage title="Score a job" description="Paste a job post. Sumud checks it against your documents and tells you honestly how well you fit.">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8">
+        <form onSubmit={score} noValidate className="card p-5 md:p-6 lg:sticky lg:top-8">
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor={`${id}-jd`} className="text-[15px] font-semibold text-fg">Job post</label>
+            {draft && (
+              <button type="button" className="text-[13.5px] font-medium text-fg-2 underline-offset-4 hover:underline" onClick={() => { setDraft(''); inputRef.current?.focus() }}>
+                Clear
+              </button>
+            )}
           </div>
-
-          <div className="mt-8 grid gap-8 border-t border-hairline pt-8 md:grid-cols-2">
-            <PointList title="Why you match" items={scorerResult.matching_points} tone="good" />
-            <PointList title="Gaps to address" items={scorerResult.gaps} />
-          </div>
-
-          {scorerResult.soft_skills?.length > 0 && (
-            <div className="mt-8">
-              <h3 className="t-label mb-3">Soft skills that stand out</h3>
-              <ul className="flex flex-wrap gap-2">
-                {scorerResult.soft_skills.map((skill, i) => (
-                  <li key={i} className="chip">
-                    <Sparkle size={12} aria-hidden="true" /> {skill}
-                  </li>
-                ))}
-              </ul>
+          <textarea
+            id={`${id}-jd`}
+            ref={inputRef}
+            className="field mt-2 h-[280px] resize-y p-4 leading-relaxed lg:h-[min(46vh,460px)]"
+            placeholder="Paste the full text here"
+            value={draft}
+            onChange={e => {
+              setDraft(e.target.value)
+              if (inputError) setInputError('')
+            }}
+            aria-invalid={inputError ? true : undefined}
+            aria-describedby={`${id}-hint`}
+          />
+          <p id={`${id}-hint`} role={inputError ? 'alert' : undefined} className={`mt-2 text-[13.5px] ${inputError ? 'text-brand-red' : 'text-fg-3'}`}>
+            {inputError || 'Include the requirements. German posts work too, but matching is stronger in English.'}
+          </p>
+          {session?.demo && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-[14px] text-fg-2">Try a sample:</span>
+              {JOB_POSTS.map(post => (
+                <button key={post.label} type="button" className="pill" onClick={() => { setDraft(post.text); setInputError('') }}>{post.label}</button>
+              ))}
             </div>
           )}
+          <Button type="submit" size="lg" disabled={scoring} aria-busy={scoring} className="mt-4 w-full">
+            {scoring ? <><Spinner /> Scoring…</> : 'Score this job'}
+          </Button>
+        </form>
 
-          <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-[var(--r-md)] bg-sunken p-5 sm:flex-row sm:items-center">
-            <p className="text-[15px] text-fg-2">
-              <span className="font-semibold text-fg">Next:</span> a cover letter built from these strengths.
-            </p>
-            <Button onClick={handleGenerateCoverLetter} disabled={loadingCover} aria-busy={loadingCover} className="w-full sm:w-auto">
-              {loadingCover ? <><Spinner /> Writing…</> : <><PenLine aria-hidden="true" /> Write cover letter</>}
-            </Button>
-          </div>
-        </section>
-      )}
+        <div ref={resultRef} className="min-w-0 scroll-mt-20 space-y-6">
+          {scoring && <Scoring onCancel={cancel} />}
+          {scoreError && <ErrorNotice error={scoreError} title="Couldn’t score this job" onRetry={score} />}
 
-      {coverLetter && (
-        <section ref={letterRef} aria-labelledby={`${id}-letter`} className="result-in card mt-6 scroll-mt-24 p-6 md:p-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id={`${id}-letter`} className="t-display t-h3">Cover letter</h2>
-            <span className="text-[13px] text-fg-3">Edit freely before you send it</span>
-          </div>
-          <label htmlFor={`${id}-letter-text`} className="sr-only">Cover letter text</label>
-          <textarea
-            id={`${id}-letter-text`}
-            className="field mt-4 min-h-[420px] resize-y p-5 text-[15.5px] leading-[1.7]"
-            value={editableLetter}
-            onChange={e => setEditableLetter(e.target.value)}
-          />
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={copyLetter}>
-              <Copy aria-hidden="true" /> Copy text
-            </Button>
-            <Button onClick={downloadPdf} disabled={pdfLoading} aria-busy={pdfLoading}>
-              {pdfLoading ? <Spinner /> : <Download aria-hidden="true" />} Download PDF
-            </Button>
-          </div>
-        </section>
-      )}
+          {!scoring && current && (
+            <>
+              <Button variant="ghost" size="sm" className="-ml-3 !mb-[-8px]" onClick={() => setParams({})}>
+                <ArrowLeft aria-hidden="true" /> All scores
+              </Button>
+              <ScoreResult
+                result={current.result}
+                title={
+                  <span className="flex flex-wrap gap-x-2">
+                    <EditableName label="Job title" value={current.job.title} placeholder="Job title" onSave={title => rename({ title })} />
+                    <EditableName label="Company" value={current.job.company} placeholder="Company" onSave={company => rename({ company })} />
+                  </span>
+                }
+              >
+                {!current.letter && current.result.matching_points.length > 0 && (
+                  <Button onClick={write} disabled={writing} aria-busy={writing}>
+                    {writing ? <><Spinner /> Writing your letter…</> : <><PenLine aria-hidden="true" /> Write a cover letter</>}
+                  </Button>
+                )}
+                {application ? (
+                  <Button variant="secondary" to={`/app/applications?open=${application.id}`}>
+                    <BookmarkCheck aria-hidden="true" /> View in applications
+                  </Button>
+                ) : (
+                  <Button variant="secondary" onClick={save}>
+                    <BookmarkPlus aria-hidden="true" /> Save to applications
+                  </Button>
+                )}
+              </ScoreResult>
+              {letterError && <ErrorNotice error={letterError} title="Couldn’t write the letter" onRetry={write} busy={writing} />}
+              {current.letter && (
+                <div ref={letterRef} className="scroll-mt-20">
+                  <LetterEditor
+                    key={current.id}
+                    value={current.letter}
+                    onChange={letter => updateScore(current.id, { letter })}
+                    onRewrite={write}
+                    rewriting={writing}
+                    company={current.job.company}
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {!scoring && !current && <EarlierScores scores={scores} />}
+        </div>
+      </div>
     </AppPage>
+  )
+}
+
+/** Title and company are guessed from the post, so they can be corrected in place. */
+function EditableName({ label, value, placeholder, onSave }) {
+  return (
+    <input
+      aria-label={label}
+      key={value}
+      defaultValue={value}
+      placeholder={placeholder}
+      size={Math.min(40, Math.max((value || placeholder).length, 6))}
+      onBlur={e => e.target.value.trim() !== value && onSave(e.target.value.trim())}
+      onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+      className="-mx-1.5 max-w-full rounded-md bg-transparent px-1.5 text-[15px] text-fg-2 placeholder:text-fg-3 hover:bg-sunken focus:bg-sunken focus-visible:outline-none"
+    />
   )
 }

@@ -23,17 +23,17 @@ const faqs = [
   },
   {
     q: 'Does it work for jobs in German?',
-    a: 'Yes. When the job post is in German, Sumud writes the letter to German standards.',
+    a: 'Sumud writes the letter in German when the post is in German. Finding the right parts of your documents works best in English for now, so a German post can score lower than it should.',
   },
   {
     q: 'Where do my documents go?',
-    a: 'Your documents are split into small pieces and stored in a vector database. To answer a request, Sumud sends the relevant pieces to Nomic (for search) and Google Gemini (for writing). Because the code is open source, you can check every step, or self-host it.',
+    a: 'Your documents are split into small pieces and stored in a vector database. Nomic turns those pieces into something searchable, and Google Gemini reads the few that matter for each score, letter or answer. This early version keeps all accounts in one shared store, so use sample files for now or run Sumud yourself.',
   },
 ]
 
 export default function Faq() {
   return (
-    <Section id="faq" align="center" label="FAQ" title="Questions, answered plainly." className="border-t border-hairline">
+    <Section id="faq" align="center" title="Good questions" className="border-t border-hairline">
       <div className="mx-auto max-w-[760px] md:-mt-4">
         {faqs.map(({ q, a }) => (
           <details key={q} className="faq-item group border-b border-hairline">

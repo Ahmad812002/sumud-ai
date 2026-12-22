@@ -1,0 +1,134 @@
+"""The promise to the frontend: every failure has a status, a safe `detail` and a stable `code`."""
+import inspect
+import pytest
+from fastapi.testclient import TestClient
+from supabase_auth.errors import AuthApiError, AuthRetryableError
+import error_handlers, exceptions, main
+from business_logic import cover_letter_logic, scorer_logic, sign_in_logic
+from data_access import db
+from routers.dependencies import get_current_user
+
+ORIGIN = {"Origin": "http://localhost:5173"}
+JOB = "We are looking for a frontend engineer with React and TypeScript experience."
+
+
+def raises(exc):
+    def _fake(*args, **kwargs):
+        raise exc
+    return _fake
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setitem(main.app.dependency_overrides, get_current_user, lambda: "user-1")
+    return TestClient(main.app, raise_server_exceptions=False)
+
+
+def test_every_exception_has_a_status():
+    classes = [c for _, c in inspect.getmembers(exceptions, inspect.isclass) if issubclass(c, exceptions.SumudError)]
+    missing = [c.__name__ for c in classes if c not in error_handlers.STATUS_MAP]
+    assert missing == []
+
+
+def test_bug_becomes_a_safe_500_the_browser_can_read(client, monkeypatch):
+    monkeypatch.setattr("routers.scorer.run_scorer", raises(KeyError("secret internals")))
+    response = client.post("/api/v1/scorer", json={"job_description": JOB}, headers=ORIGIN)
+
+    assert response.status_code == 500
+    assert response.json()["code"] == "INTERNAL_ERROR" and response.json()["ref"]
+    assert "secret" not in response.text
+    assert "access-control-allow-origin" in response.headers    # without it the browser hides the answer
+
+
+def test_missing_setup_does_not_name_env_vars(client, monkeypatch):
+    monkeypatch.setattr("routers.scorer.run_scorer", raises(exceptions.ConfigurationError("Missing GEMINI_API_KEY in .env")))
+    response = client.post("/api/v1/scorer", json={"job_description": JOB})
+
+    assert (response.status_code, response.json()["code"]) == (500, "SERVER_MISCONFIGURED")
+    assert "GEMINI" not in response.text
+
+
+def test_validation_errors_are_per_field_and_never_echo_the_password(client):
+    response = client.post("/api/v1/signup", json={"email": "nope", "password": "hunter2"})
+
+    assert response.status_code == 422
+    assert set(response.json()["fields"]) == {"email", "password"}
+    assert response.json()["fields"]["password"] == "Use at least 10 characters"
+    assert "hunter2" not in response.text
+
+
+# ---------- sign in ----------
+
+@pytest.mark.parametrize("error, email_exists, expected", [
+    (AuthApiError("bad", 400, "invalid_credentials"), True, exceptions.AuthenticationError),
+    (AuthApiError("bad", 400, "invalid_credentials"), False, exceptions.UserNotFoundError),
+    (AuthApiError("slow down", 429, "over_request_rate_limit"), True, exceptions.TooManyRequestsError),
+    (AuthRetryableError("down", 503), True, exceptions.ExternalServiceError),     # used to say "Incorrect password"
+])
+def test_sign_in_errors_say_what_really_happened(monkeypatch, error, email_exists, expected):
+    monkeypatch.setattr(db, "auth_user", raises(error))
+    monkeypatch.setattr(db, "auth_email_exists", lambda email: email_exists)
+
+    with pytest.raises(expected):
+        sign_in_logic.sign_in_user("a@b.com", "StrongPass123!")
+
+
+# ---------- scorer and cover letter ----------
+
+@pytest.fixture
+def scorer(monkeypatch):
+    monkeypatch.setattr(scorer_logic, "collecting_preferences", lambda user_id: {"preferences": f"remote for {user_id}"})
+    monkeypatch.setattr(scorer_logic, "get_embeddings", lambda *a: [[0.0]])
+    monkeypatch.setattr(scorer_logic, "find_relevant_chunks", lambda *a: [{"document": "React"}])
+
+
+def answer(score):
+    return ('```json\n{"fit_score": %s, "fit_category": "Strong", "matching_points": ["React"], '
+            '"gaps": null, "soft_skills": [], "reasoning": "ok"}\n```' % score)
+
+
+def test_score_uses_the_preferences_of_this_user(scorer, monkeypatch):
+    seen = {}
+
+    def fake(prompt, job):
+        seen["prompt"] = prompt["content"]
+        return answer('"87"')
+    monkeypatch.setattr(scorer_logic.llm, "llm_scorer", fake)
+
+    result = scorer_logic.run_scorer("user-1", JOB)
+
+    assert "remote for user-1" in seen["prompt"]
+    assert result["fit_score"] == 87 and result["gaps"] == []
+
+
+@pytest.mark.parametrize("reply", ["not json", '{"fit_score": 80}', answer('"high"')])
+def test_unusable_ai_answer_is_not_a_crash(scorer, monkeypatch, reply):
+    monkeypatch.setattr(scorer_logic.llm, "llm_scorer", lambda *a: reply)
+
+    with pytest.raises(exceptions.LLMResponseError):
+        scorer_logic.run_scorer("user-1", JOB)
+
+
+def test_nothing_relevant_is_its_own_error(scorer, monkeypatch):
+    monkeypatch.setattr(scorer_logic, "find_relevant_chunks", lambda *a: [])
+
+    with pytest.raises(exceptions.NoRelevantDocumentsError):
+        scorer_logic.run_scorer("user-1", JOB)
+
+
+def test_short_job_post_is_not_blamed_on_documents():
+    with pytest.raises(exceptions.InvalidInputError, match="too short"):
+        scorer_logic.run_scorer("user-1", "  dev  ")
+
+
+def test_german_letter_receives_soft_skills_as_strengths(monkeypatch):
+    seen = {}
+
+    def fake(prompt, job):
+        seen["prompt"] = prompt["content"]
+        return '{"opening": "a", "middle": "b", "soft_skills": "c", "closing": "d"}'
+    monkeypatch.setattr(cover_letter_logic, "llm_cover_letter", fake)
+
+    cover_letter_logic.run_cover_letter("cv", "Wir suchen für die Stelle Erfahrung und Kenntnisse", "Strong", ["React"], ["Teamwork"], "ok")
+
+    assert "Soft Skills: ['Teamwork']" in seen["prompt"]

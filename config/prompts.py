@@ -64,16 +64,13 @@ def job_scorer_prompt(chunks, preferences):
 # Handling cover letter prompt
 def cover_letter_prompt(profile_candidate, fit_category, matching_points, soft_skills, reasoning):
     
-    scorer_context = ""
-    if matching_points and soft_skills and reasoning:
-        scorer_context = f"""
+    scorer_context = f"""
                             Job scorer results:
                             - Fit category: {fit_category}
                             - Matching points: {matching_points}
                             - Soft Skills: {soft_skills}
                             - Reasoning: {reasoning}
                         """
-    else: return {"role": "system", "content": "Sorry! there is missing parts in the job scorer results, please make sure to provide all the required information."}
 
     system = f"""You are a cover letter generator.
 
@@ -107,15 +104,13 @@ def cover_letter_prompt(profile_candidate, fit_category, matching_points, soft_s
     return {"role": "system", "content": system}
 
 # German cover letter standards
-def german_cover_letter_prompt(profile_candidate, fit_category, matching_points, gaps, reasoning):
+def german_cover_letter_prompt(profile_candidate, fit_category, matching_points, soft_skills, reasoning):
     
-    scorer_context = ""
-    if matching_points and gaps and reasoning:
-        scorer_context = f"""
+    scorer_context = f"""
                             Job scorer results:
                             - Fit category: {fit_category}
                             - Matching points: {matching_points}
-                            - Gaps: {gaps}
+                            - Soft Skills: {soft_skills}
                             - Reasoning: {reasoning}
                         """
 

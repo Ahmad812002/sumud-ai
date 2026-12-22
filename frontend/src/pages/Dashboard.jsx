@@ -1,174 +1,147 @@
-import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Briefcase, Check, FileUp, MessageSquare, RefreshCw, WifiOff } from 'lucide-react'
-import { getRecordsCount, getPreferences } from '../services/api'
+import { ArrowRight, Check } from 'lucide-react'
+import { getPreferences, listDocuments } from '../services/api'
 import AppPage from '../components/app/AppPage'
+import ScorePill from '../components/app/ScorePill'
+import OliveTree from '../components/olive/OliveTree'
 import Button from '../components/ui/Button'
-import { useToast } from '../components/app/toast-context'
+import ErrorNotice from '../components/feedback/ErrorNotice'
+import { ago, useApplications, useScores } from '../lib/applications'
+import { useLoad } from '../lib/useLoad'
 
-const actions = [
-  { to: '/app/scorer', icon: Briefcase, title: 'Score a job', body: 'Paste a job post, get a fit score and a letter.' },
-  { to: '/app/chat', icon: MessageSquare, title: 'Ask your documents', body: 'Questions answered from your own files.' },
-  { to: '/app/settings', icon: FileUp, title: 'Add documents', body: 'More documents, sharper results.' },
-]
+const loadSetup = () => Promise.all([listDocuments(), getPreferences()]).then(([documents, preferences]) => ({ documents, preferences }))
 
-function Stat({ label, value, hint, loading }) {
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const jobName = ({ title, company }) => [title || 'Untitled job', company].filter(Boolean).join(', ')
+
+function greeting() {
+  const hour = new Date().getHours()
+  return hour < 5 ? 'Still up?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+}
+
+function Setup({ hasCV, hasPreferences }) {
+  const steps = [
+    { done: hasCV, title: 'Add your CV', body: 'A PDF is enough to start.', to: '/app/documents' },
+    { done: hasPreferences, title: 'Say what you’re looking for', body: 'Place, hours, field. A sentence will do.', to: '/app/settings' },
+    { done: false, title: 'Score your first job', body: 'Paste any post you’ve been looking at.', to: '/app/scorer' },
+  ]
+  const next = steps.findIndex(s => !s.done)
   return (
-    <div className="card p-6">
-      <p className="t-label">{label}</p>
-      {loading ? (
-        <div className="skeleton mt-3 h-9 w-24" />
-      ) : (
-        <p className="tnum mt-2 font-display text-[34px] font-semibold leading-none tracking-[-0.04em] text-fg">{value}</p>
-      )}
-      {hint && <p className="mt-2 text-[13.5px] text-fg-3">{hint}</p>}
-    </div>
+    <section aria-labelledby="setup">
+      <h2 id="setup" className="t-display t-h3">Three things to get going</h2>
+      <ol className="mt-4 divide-y divide-[var(--hairline)] border-y border-hairline">
+        {steps.map((step, i) => (
+          <li key={step.title} className="flex items-center gap-4 py-4">
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[14px] font-semibold ${step.done ? 'bg-brand-green text-bg' : 'bg-sunken text-fg-2'}`}>
+              {step.done ? <Check size={15} strokeWidth={3} aria-label="Done" /> : i + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={`text-[15.5px] font-semibold ${step.done ? 'text-fg-3' : 'text-fg'}`}>{step.title}</p>
+              {!step.done && <p className="text-[14px] text-fg-2">{step.body}</p>}
+            </div>
+            {!step.done && <Button to={step.to} size="sm" variant={i === next ? 'primary' : 'secondary'}>Start</Button>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function Row({ to, title, note, score, strong }) {
+  return (
+    <li>
+      <Link to={to} className="group flex items-center gap-4 py-3.5 no-underline">
+        <ScorePill score={score} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15.5px] font-medium text-fg underline-offset-4 group-hover:underline">{title}</span>
+          <span className={`block truncate text-[13.5px] ${strong ? 'text-accent' : 'text-fg-3'}`}>{note}</span>
+        </span>
+        <ArrowRight size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
+      </Link>
+    </li>
+  )
+}
+
+function List({ title, children }) {
+  return (
+    <section>
+      <h2 className="t-display t-h3">{title}</h2>
+      <ul className="mt-2 divide-y divide-[var(--hairline)]">{children}</ul>
+    </section>
   )
 }
 
 export default function Dashboard() {
-  const id = useId()
-  const { toast } = useToast()
-  const [count, setCount] = useState(null)
-  const [preferences, setPreferences] = useState(null)
-  const [newPreferences, setNewPreferences] = useState('')
-  const [offline, setOffline] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const setup = useLoad(loadSetup)
+  const { applications, sent, interviews, followUps } = useApplications()
+  const { scores } = useScores()
 
-  const fetchData = useCallback(
-    () =>
-      Promise.allSettled([getRecordsCount(), getPreferences()]).then(([countRes, prefRes]) => {
-        if (countRes.status === 'fulfilled') setCount(countRes.value.data)
-        if (prefRes.status === 'fulfilled') setPreferences(prefRes.value.data?.preferences ?? null)
-        setOffline(countRes.status === 'rejected' && prefRes.status === 'rejected')
-        setLoading(false)
-      }),
-    [],
-  )
+  const hasCV = setup.data?.documents.length > 0
+  const hasPreferences = Boolean(setup.data?.preferences)
+  const needsSetup = setup.data && (!hasCV || !hasPreferences || (!scores.length && !applications.length))
+  const interviewing = applications.filter(app => app.status === 'interview')
+  const unsent = applications.filter(app => app.status === 'saved').slice(0, 3)
 
-  useEffect(() => {
-    fetchData()
-  }, [fetchData])
+  const status = followUps.length
+    ? `${plural(followUps.length, 'application')} could use a follow-up.`
+    : interviewing.length
+      ? `You have ${plural(interviewing.length, 'interview')} in progress.`
+      : sent
+        ? `${plural(sent, 'application')} sent so far. Every one counts.`
+        : 'Your tree starts with the first application you send.'
 
-  const retry = () => {
-    setLoading(true)
-    setOffline(false)
-    fetchData()
-  }
-
-  // Saving is not wired to the backend yet; same behaviour as before, without the blocking alert.
-  const handleSavePreferences = () => {
-    toast({ tone: 'info', title: 'Saving preferences is coming soon', description: 'Your text stays here until then.' })
-  }
-
-  const hasDocuments = count > 0
-  const hasPreferences = Boolean(preferences)
-  const setupDone = hasDocuments && hasPreferences
+  const counts = [
+    { n: sent, label: sent === 1 ? 'application sent' : 'applications sent', note: 'a sprig each' },
+    { n: interviews, label: interviews === 1 ? 'interview' : 'interviews', note: 'an olive each' },
+  ]
 
   return (
-    <AppPage title="Your career office" description="Everything Sumud knows about you, and where to go next.">
-      {offline && (
-        <div role="alert" className="card mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[var(--r-sm)] bg-brand-red-soft text-brand-red">
-            <WifiOff size={18} aria-hidden="true" />
-          </span>
-          <div className="flex-1">
-            <p className="text-[15px] font-semibold text-fg">Can’t reach the Sumud server</p>
-            <p className="text-[14px] text-fg-2">Scores, chat and uploads need it. Check that the backend is running, then try again.</p>
-          </div>
-          <Button variant="secondary" size="sm" onClick={retry}>
-            <RefreshCw aria-hidden="true" /> Try again
-          </Button>
-        </div>
-      )}
-
-      {!loading && !offline && !setupDone && (
-        <section aria-labelledby={`${id}-setup`} className="card-sunken mb-6 p-6 md:p-7">
-          <h2 id={`${id}-setup`} className="t-display t-h3">Get set up</h2>
-          <p className="mt-1 text-[14.5px] text-fg-2">Two steps and Sumud can score any job against your real experience.</p>
-          <ol className="mt-5 grid gap-3 md:grid-cols-2">
-            {[
-              { done: hasDocuments, title: 'Upload your CV', body: 'Plus any letters or project write-ups.', to: '/app/settings', cta: 'Upload' },
-              { done: hasPreferences, title: 'Describe the job you want', body: 'Location, contract, field. Used in every score.', to: `#${id}-prefs`, cta: 'Write' },
-            ].map(step => (
-              <li key={step.title} className="flex items-center gap-4 rounded-[var(--r-md)] bg-surface p-4 shadow-[inset_0_0_0_1px_var(--hairline)]">
-                <span
-                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${step.done ? 'bg-brand-green text-bg' : 'shadow-[inset_0_0_0_1.5px_var(--hairline-strong)]'}`}
-                  aria-hidden="true"
-                >
-                  {step.done && <Check size={15} strokeWidth={3} />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className={`text-[15px] font-semibold ${step.done ? 'text-fg-3 line-through' : 'text-fg'}`}>
-                    {step.title}
-                    <span className="sr-only">{step.done ? ' (done)' : ' (to do)'}</span>
-                  </p>
-                  <p className="text-[13.5px] text-fg-3">{step.body}</p>
-                </div>
-                {!step.done &&
-                  (step.to.startsWith('#') ? (
-                    <a href={step.to} className="btn btn-secondary btn-sm"><span>{step.cta}</span></a>
-                  ) : (
-                    <Button to={step.to} variant="secondary" size="sm">{step.cta}</Button>
-                  ))}
-              </li>
+    <AppPage title={greeting()} tabTitle="Home" description={status} actions={!needsSetup && <Button to="/app/scorer">Score a job</Button>}>
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
+        <section aria-label="Your progress" className="card overflow-hidden lg:sticky lg:top-8">
+          <OliveTree
+            sprigs={sent}
+            olives={interviews}
+            label={`Your tree: ${plural(sent, 'application')} sent, ${plural(interviews, 'interview')} reached`}
+            className="block w-full px-4 pt-6"
+          />
+          <dl className="grid grid-cols-2 divide-x divide-[var(--hairline)] border-t border-hairline">
+            {counts.map(({ n, label, note }) => (
+              <div key={note} className="flex flex-col-reverse px-6 py-5">
+                <dt className="text-[14.5px] text-fg-2">{label}<span className="block text-[13px] text-fg-3">{note}</span></dt>
+                <dd className="tnum font-display text-[34px] font-semibold leading-tight text-fg">{n}</dd>
+              </div>
             ))}
-          </ol>
+          </dl>
         </section>
-      )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Stat label="Pieces of your story indexed" value={count ?? '–'} hint="Small sections of your documents, ready to match against jobs." loading={loading} />
-        <div className="card p-6">
-          <p className="t-label">Job preferences</p>
-          {loading ? (
-            <div className="mt-3 space-y-2">
-              <div className="skeleton h-4 w-full" />
-              <div className="skeleton h-4 w-2/3" />
-            </div>
-          ) : (
-            <p className={`mt-2 line-clamp-3 text-[15px] leading-relaxed ${hasPreferences ? 'text-fg' : 'text-fg-3'}`}>
-              {hasPreferences ? preferences : 'Not set yet. Add them below so every score reflects what you want.'}
-            </p>
+        <div className="space-y-10">
+          {setup.error && <ErrorNotice error={setup.error} title="Couldn’t load your documents" onRetry={setup.reload} busy={setup.loading} />}
+          {setup.loading && !setup.data && !setup.error && <div className="skeleton h-40 w-full" />}
+          {needsSetup && <Setup hasCV={hasCV} hasPreferences={hasPreferences} />}
+
+          {followUps.length > 0 && (
+            <List title="Time to follow up">
+              {followUps.map(app => <Row key={app.id} to={`/app/applications?open=${app.id}`} title={jobName(app)} note={`No answer since you applied ${ago(app.appliedAt)}`} score={app.score} strong />)}
+            </List>
+          )}
+          {interviewing.length > 0 && (
+            <List title="Interviews">
+              {interviewing.map(app => <Row key={app.id} to={`/app/applications?open=${app.id}`} title={jobName(app)} note={app.notes ? app.notes.split('\n')[0] : 'Open it to practise'} score={app.score} />)}
+            </List>
+          )}
+          {unsent.length > 0 && (
+            <List title="Saved, not sent yet">
+              {unsent.map(app => <Row key={app.id} to={`/app/applications?open=${app.id}`} title={jobName(app)} note={`Saved ${ago(app.createdAt)}`} score={app.score} />)}
+            </List>
+          )}
+          {scores.length > 0 && (
+            <List title="Recent scores">
+              {scores.slice(0, 3).map(s => <Row key={s.id} to={`/app/scorer?score=${s.id}`} title={jobName(s.job)} note={s.letter ? 'Letter written' : `Scored ${ago(s.createdAt)}`} score={s.result.fit_score} />)}
+            </List>
           )}
         </div>
       </div>
-
-      <h2 className="t-label mb-3 mt-10">Jump back in</h2>
-      <ul className="grid gap-4 md:grid-cols-3">
-        {actions.map(({ to, icon: Icon, title, body }) => (
-          <li key={to}>
-            <Link to={to} className="card group flex h-full flex-col p-6 no-underline transition-shadow hover:shadow-[inset_0_0_0_1px_var(--hairline-strong),var(--elev-md)]">
-              <span className="grid h-10 w-10 place-items-center rounded-[var(--r-sm)] bg-sunken text-fg">
-                <Icon size={18} aria-hidden="true" />
-              </span>
-              <span className="mt-5 flex items-center gap-1.5 text-[16px] font-semibold text-fg">
-                {title}
-                <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-              </span>
-              <span className="mt-1 text-[14px] leading-relaxed text-fg-2">{body}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      <section id={`${id}-prefs`} aria-labelledby={`${id}-prefs-title`} className="card mt-10 scroll-mt-24 p-6 md:p-7">
-        <h2 id={`${id}-prefs-title`} className="t-display t-h3">Job preferences</h2>
-        <p className="mt-1 text-[14.5px] text-fg-2">What you want from your next role. Sumud weighs this in every score.</p>
-        <label htmlFor={`${id}-prefs-input`} className="sr-only">Job preferences</label>
-        <textarea
-          id={`${id}-prefs-input`}
-          className="field mt-5 min-h-[120px] resize-y p-4 leading-relaxed"
-          placeholder="Hybrid or remote, Berlin, full-time, frontend, open to relocation…"
-          value={newPreferences}
-          onChange={e => setNewPreferences(e.target.value)}
-        />
-        <div className="mt-4 flex justify-end">
-          <Button onClick={handleSavePreferences} disabled={!newPreferences.trim()}>
-            Save preferences
-          </Button>
-        </div>
-      </section>
     </AppPage>
   )
 }

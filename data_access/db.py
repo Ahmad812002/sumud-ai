@@ -1,20 +1,18 @@
-from supabase_auth.errors import AuthError
+from supabase_auth.errors import AuthError, AuthRetryableError
 from clients.supabase_client import get_supabase, get_supabase_auth_client
 import exceptions
 from clients.chromadb_client import get_chroma_client
 
-def get_preferences_collection():
-    try:
-        return get_chroma_client().get_or_create_collection(name="preferences")
-    except Exception as e:
-        raise exceptions.VectorStoreError("Failed to get preferences collection") from e   
-
+# Chroma Cloud returns at most this many rows per request
+PAGE_SIZE = 300
 
 def get_embeddings_collection():
     try:
         return get_chroma_client().get_or_create_collection(name="embeddings")
+    except exceptions.ConfigurationError:
+        raise
     except Exception as e:
-        raise exceptions.VectorStoreError("Couldn't get embeddings collection") from e
+        raise exceptions.VectorStoreError("Your documents can't be reached right now. Please try again in a moment.") from e
 
 def get_records():
     try:
@@ -25,15 +23,34 @@ def get_records():
     except Exception as e: 
         raise exceptions.VectorStoreError("Failed to get documents") from e
 
+# One small dict per stored chunk: which file it came from, without its text.
+def get_chunk_metadatas() -> list[dict]:
+    collection = get_embeddings_collection()
+    metadatas = []
+    try:
+        while True:
+            page = collection.get(include=["metadatas"], limit=PAGE_SIZE, offset=len(metadatas))["metadatas"]
+            metadatas.extend(page)
+            if len(page) < PAGE_SIZE:
+                return metadatas
+    except Exception as e:
+        raise exceptions.VectorStoreError("Your documents could not be loaded right now") from e
+
 # Remove every chunk that belongs to one file.
 def delete_chunks_by_fingerprint(fingerprint):
-    get_embeddings_collection().delete(where={"fingerprint": fingerprint})
+    try:
+        get_embeddings_collection().delete(where={"fingerprint": fingerprint})
+    except Exception as e:
+        raise exceptions.VectorStoreError("The document could not be removed right now") from e
 
 # Remove chunks of every CV except the one just stored.
 def delete_old_cv_chunks(keep_fingerprint):
-    get_embeddings_collection().delete(
-        where={"$and": [{"type": "cv"}, {"fingerprint": {"$ne": keep_fingerprint}}]}
-    )
+    try:
+        get_embeddings_collection().delete(
+            where={"$and": [{"type": "cv"}, {"fingerprint": {"$ne": keep_fingerprint}}]}
+        )
+    except Exception as e:
+        raise exceptions.VectorStoreError("Your previous CV could not be replaced right now") from e
 
 
 def create_auth_user(email: str, password: str) -> str:
@@ -47,9 +64,9 @@ def create_auth_user(email: str, password: str) -> str:
     except AuthError:
         raise
     except Exception as e:
-        raise exceptions.VectorStoreError("Sign up failed") from e
+        raise exceptions.ExternalServiceError("Sign up failed") from e
     if res.user is None:
-        raise exceptions.VectorStoreError("Sign up failed", details={"reason": "Supabase returned no user"})
+        raise exceptions.ExternalServiceError("Sign up failed", details={"reason": "Supabase returned no user"})
     
     return res.user.id
 
@@ -117,6 +134,8 @@ def auth_email_exists(email: str) -> bool:
 def get_user_id_from_token(token: str) -> str:
     try:
         res = get_supabase().auth.get_user(token)
+    except AuthRetryableError as e:     # Supabase is down: not a reason to sign the user out
+        raise exceptions.ExternalServiceError("Could not verify the session") from e
     except AuthError as e:
         raise exceptions.InvalidTokenError(
             "Your session has expired. Please log in again."
@@ -132,6 +151,8 @@ def get_user_id_from_token(token: str) -> str:
 def sign_out_session(token: str, scope: str = "local") -> None:
     try:
         get_supabase().auth.admin.sign_out(token, scope)
+    except AuthRetryableError as e:
+        raise exceptions.ExternalServiceError("Could not sign out") from e
     except AuthError as e:
         raise exceptions.InvalidTokenError("Your session has expired. Please log in again.") from e
     except Exception as e:
@@ -142,6 +163,8 @@ def refresh_session(refresh_token: str) -> dict:
     client = get_supabase_auth_client()  
     try:
         res = client.auth.refresh_session(refresh_token)
+    except AuthRetryableError as e:
+        raise exceptions.ExternalServiceError("Could not refresh the session") from e
     except AuthError as e:
         raise exceptions.InvalidTokenError("Your session has expired. Please log in again.") from e
     except Exception as e:

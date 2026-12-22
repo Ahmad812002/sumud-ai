@@ -51,7 +51,7 @@ function ContactForm() {
                 onChange={() => setTopic(t)}
                 className="peer sr-only"
               />
-              <span className="inline-flex h-9 items-center rounded-full bg-sunken px-3.5 text-[14px] font-medium text-fg-2 transition-colors peer-checked:bg-fg peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-fg">
+              <span className="inline-flex h-9 items-center rounded-full bg-sunken px-3.5 text-[14px] font-medium text-fg-2 transition-colors peer-checked:bg-fg peer-checked:text-bg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-fg">
                 {t}
               </span>
             </label>
@@ -145,10 +145,9 @@ export default function Contact() {
       <title>Contact · Sumud AI</title>
       <meta name="description" content="Feedback, bug reports, questions about your data: how to reach the Sumud team." />
 
-      <Container className="grid gap-14 pb-24 pt-16 md:pb-32 md:pt-24 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+      <Container className="grid grid-cols-1 gap-14 pb-24 pt-16 md:pb-32 md:pt-24 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
         <Reveal>
-          <p className="t-label">Contact</p>
-          <h1 className="t-display t-hero mt-5 max-w-[12ch]">Tell us what would help.</h1>
+          <h1 className="t-display t-hero max-w-[12ch]">Tell us what would help.</h1>
           <p className="t-lead mt-6 max-w-[30rem]">
             Sumud is built by a small team, and feedback from people in the middle of a job search shapes what we build
             next. We read everything.

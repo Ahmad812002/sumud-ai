@@ -5,6 +5,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+RATE_LIMIT_CODES = ("over_request_rate_limit", "over_email_send_rate_limit")
+
 
 def sign_up_user(email: str, password: str) -> str:
     try:
@@ -27,7 +29,9 @@ def translate_auth_error(e: AuthError) -> exceptions.SumudError:
     if code in ("email_exists", "user_already_exists"):
         return exceptions.UserAlreadyExistsError("An account with this email already exists")
     if code == "weak_password":
-        return exceptions.InvalidInputError("The password does not meet the requirements")
+        return exceptions.InvalidInputError("This password is too easy to guess. Try a longer one.")
+    if code in RATE_LIMIT_CODES:
+        return exceptions.TooManyRequestsError("Too many attempts. Wait a minute, then try again.")
     return exceptions.ExternalServiceError("Sign up failed", details={"reason": str(e)})
 
 def get_current_user_id(token: str) -> str:

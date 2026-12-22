@@ -17,7 +17,7 @@ def store_embeddings(_ids, _documents, _embeddings, _source, _fingerprint, _type
         )
         return True
     except Exception as e:
-        raise VectorStoreError("Could not store the document chunks") from e
+        raise VectorStoreError("The document could not be saved right now") from e
 # This function is to search the embedding in ChromaDB, it will take the query vector as input and return the top 3 closest documents.
 def search_embedding(query_vector, n_results):
     try:
@@ -26,7 +26,7 @@ def search_embedding(query_vector, n_results):
             n_results=n_results,
         )
     except Exception as e:
-        raise VectorStoreError("Error occurred while searching embedding") from e
+        raise VectorStoreError("Your documents could not be searched right now") from e
 
     return [
         {"distance": d, "document": doc, "metadata": m}
@@ -37,9 +37,12 @@ def search_embedding(query_vector, n_results):
         )
     ]
 def is_document_exists(fingerprint):
-    result = get_embeddings_collection().get(
-        where={"fingerprint": fingerprint},
-        limit=1,
-        include=[]  # Optional: skips fetching metadata/documents to make the query faster
-    )
+    try:
+        result = get_embeddings_collection().get(
+            where={"fingerprint": fingerprint},
+            limit=1,
+            include=[]  # Optional: skips fetching metadata/documents to make the query faster
+        )
+    except Exception as e:
+        raise VectorStoreError("Your documents could not be checked right now") from e
     return len(result["ids"]) > 0

@@ -23,7 +23,7 @@ def find_relevant_chunks(query_vector: str, n_results=DEFAULT_N_RESULTS, thresho
 def process_before_store_embedding(file_path, file_name, fingerprint, _type):
     text_document = document_reader.read_document(file_path)
     if(text_document.strip() == ""):
-        raise exceptions.EmptyFileError("The file is empty")
+        raise exceptions.EmptyFileError("No text was found in this file. If it is a scan, add a version with text you can select.")
         
     chunks = chunk_text(text_document)
 

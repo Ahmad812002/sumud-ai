@@ -17,4 +17,4 @@ def get_chroma_client():
             api_key=os.getenv('CHROMA_API_KEY')
         )
     except Exception as e:
-        raise ExternalServiceError("Somthing went wrong! can't connect to chromadb") from e
+        raise ExternalServiceError("The document store could not be reached") from e

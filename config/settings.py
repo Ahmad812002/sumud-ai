@@ -4,3 +4,7 @@ CHUNK_SIZE = 500
 OVERLAP_SIZE = 50
 ALLOWED_EXTENSIONS = {".pdf", ".txt", ".docx", ".md"}
 CHAT_THRESHOLD = 0.85
+MAX_UPLOAD_MB = 10
+MIN_JOB_DESCRIPTION_CHARS = 50
+MAX_HISTORY_TURNS = 10      # earlier chat messages sent to the AI with each question
+MAX_TURN_CHARS = 4000

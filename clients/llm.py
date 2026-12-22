@@ -4,9 +4,6 @@ from clients.open_ai_client import initialize_client
 import openai, logging
 import exceptions
 
-_client = initialize_client()
-messages = []
-
 logger = logging.getLogger(__name__)
 MODEL = "gemini-3.5-flash-lite"
 
@@ -31,7 +28,7 @@ def _to_sumud_error(feature: str, e: openai.APIError):
 def _call_llm(feature: str, **kwargs) -> str | Iterator[str]:   # from typing import Iterator
     """The only place that talks to the provider. Every failure becomes one of our exceptions."""
     try:
-        response = _client.chat.completions.create(model=MODEL, timeout=60, **kwargs)
+        response = initialize_client().chat.completions.create(model=MODEL, timeout=60, **kwargs)
     except openai.APIError as e:
         raise _to_sumud_error(feature, e) from e
 
@@ -82,12 +79,14 @@ def llm_chat(prompt, message) -> str:
         temperature=1.0,
     )
 
-def llm_chat_stream(prompt, message):
-    """Yield chat response text chunks as the model generates them."""
-    messages.append([prompt, {"role": "user", "content": message}])
+def llm_chat_stream(prompt, message, history=None) -> Iterator[str]:
+    """Open the stream now (errors are raised here) and return an iterator of text chunks.
+
+    `history` holds the earlier turns of this one conversation. It is passed in on every
+    call: a module-level list would mix the conversations of different users."""
     return _call_llm(
         "chat_streamer",
-        messages=messages[-10:],
+        messages=[prompt, *(history or []), {"role": "user", "content": message}],
         temperature=1.0,
         reasoning_effort="medium",
         max_tokens=2048,
@@ -99,7 +98,7 @@ def _read_stream(feature, stream):
     got_text = False
     try:
         for chunk in stream:
-            if not chunk.choices[0]:              # the last chunk can have an empty list
+            if not chunk.choices:              # the last chunk can have an empty list
                 continue
             choice = chunk.choices[0]
             text = choice.delta.content if choice.delta else None
@@ -107,7 +106,7 @@ def _read_stream(feature, stream):
                 got_text= True
                 yield text
     except openai.APIError as e:
-        raise _to_sumud_error("chat_streamer", e) from e
+        raise _to_sumud_error(feature, e) from e
     finally:
         stream.close()
     if not got_text:

@@ -1,121 +1,191 @@
-import axios from 'axios';
+import axios from 'axios'
+import { endSession, getSession, updateSession } from './session'
+import { ApiError, fromResponse, toApiError } from './errors'
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1',
-  headers: {
-    'Content-Type': 'application/json',
+/*
+ * Every call to the backend goes through this file.
+ * Functions return the response body, or throw an ApiError (see errors.js).
+ */
+
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1'
+const QUICK = 30_000
+const AI = 120_000 // scoring and letters can take over a minute
+
+const api = axios.create({ baseURL: BASE_URL, timeout: QUICK })
+
+/* ---------- Session ---------- */
+
+// Several requests can fail at once when a session expires; they share one refresh.
+let refreshing = null
+
+function refreshSession() {
+  refreshing ??= axios
+    .post(`${BASE_URL}/refresh`, { refresh_token: getSession()?.refresh_token }, { timeout: QUICK })
+    .then(({ data }) => {
+      updateSession({ access_token: data.access_token, refresh_token: data.refresh_token })
+      return data.access_token
+    })
+    .catch(err => {
+      const error = toApiError(err)
+      // Only a refused token ends the session. If the server is down, stay signed in.
+      if (error.code === 'SESSION_EXPIRED') endSession('expired')
+      throw error
+    })
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
+api.interceptors.request.use(async config => {
+  const session = getSession()
+  if (session?.demo && !config.public) {
+    const { demoAdapter } = await import('../demo/adapter')
+    config.adapter = demoAdapter
+  } else if (session && !config.public) {
+    config.headers.Authorization = `Bearer ${session.access_token}`
+  }
+  return config
+})
+
+api.interceptors.response.use(
+  response => response.data,
+  async err => {
+    // With responseType "blob", the error body arrives as a blob as well.
+    if (err.response?.data instanceof Blob) {
+      try {
+        err.response.data = JSON.parse(await err.response.data.text())
+      } catch {
+        err.response.data = null
+      }
+    }
+    const error = toApiError(err)
+    const config = err.config
+    if (error.code === 'SESSION_EXPIRED' && config && !config.public && !config.retried && getSession()) {
+      await refreshSession()
+      return api({ ...config, retried: true })
+    }
+    throw error
   },
-});
+)
 
+export const signUp = (email, password) => api.post('/signup', { email, password }, { public: true })
+export const signIn = (email, password) => api.post('/signin', { email, password }, { public: true })
+export const signOut = (allDevices = false) => api.post('/signout', null, { params: { all_devices: allDevices } })
 
+/* ---------- Scoring and letters ---------- */
 
-export const scoreJob = (job_description) => {
-    return api.post('/scorer', { job_description })
+export const scoreJob = (jobDescription, signal) =>
+  api.post('/scorer', { job_description: jobDescription }, { timeout: AI, signal })
+
+export const generateCoverLetter = (jobDescription, result, signal) =>
+  api.post(
+    '/cover_letter',
+    {
+      job_description: jobDescription,
+      fit_category: result.fit_category,
+      matching_points: result.matching_points,
+      soft_skills: result.soft_skills,
+      reasoning: result.reasoning,
+      // The scorer returns chunks as objects; the letter endpoint expects one text block.
+      profile_chunks: result.profile_chunks.map(chunk => chunk.document).join('\n\n'),
+    },
+    { timeout: AI, signal },
+  )
+
+/* ---------- Preferences ---------- */
+
+export const getPreferences = () => api.get('/get_preferences').then(data => data?.preferences ?? '')
+export const savePreferences = preferences => api.post('/upsert_preferences', { preferences })
+
+/* ---------- Documents ---------- */
+
+const asForm = file => {
+  const form = new FormData()
+  form.append('file', file)
+  return form
 }
-export const generateCoverLetter = (job_description, fitCategory, matchingPoints, softSkills, profileChunks, reasoning) => {
-    return api.post('/cover_letter', { 
-        job_description,
-        fit_category: fitCategory,
-        matching_points: matchingPoints,
-        soft_skills: softSkills,
-        profile_chunks: profileChunks,
-        reasoning
+// No Content-Type header: the browser has to add the multipart boundary itself.
+export const listDocuments = () => api.get('/documents')
+export const ingestDocument = file => api.post('/ingest_document', asForm(file), { timeout: AI })
+export const deleteDocument = id => api.delete(`/documents/${id}`)
+export const uploadCV = file => api.post('/upload_cv', asForm(file), { timeout: AI })
+
+/** The CV as a blob URL, or null when there is none. The file is private, so it can't be linked to directly. */
+export async function loadCV() {
+  try {
+    return URL.createObjectURL(await api.get('/cv_file', { responseType: 'blob' }))
+  } catch (err) {
+    if (err.code === 'DOCUMENT_NOT_FOUND') return null
+    throw err
+  }
+}
+
+/* ---------- Chat ---------- */
+
+async function openStream(body, signal, retried = false) {
+  const session = getSession()
+  let response
+  try {
+    response = await fetch(`${BASE_URL}/chat/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify(body),
+      signal,
     })
-}
-export const upsertPreferences = (preferences) => {
-    return api.post('/upsert_preferences', {
-        preferences // Sent directly as the JSON body
-    })
-}
-    
-export const getPreferences = () => {
-    return api.get('/get_preferences')
-}
-export const chatWithAi = (message) => {
-    return api.post('/chat', { message })
+  } catch (err) {
+    if (err.name === 'AbortError') throw err
+    throw toApiError(err)
+  }
+  if (response.ok) return response
+
+  const error = fromResponse(response.status, await response.json().catch(() => null))
+  if (error.code === 'SESSION_EXPIRED' && !retried && getSession()) {
+    await refreshSession()
+    return openStream(body, signal, true)
+  }
+  throw error
 }
 
-export const streamChatWithAi = async (message, onDelta, onDone, onError) => {
-    const baseURL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1'
+/**
+ * Streams an answer. Calls onDelta(text) for each piece and resolves when the
+ * answer is complete; throws an ApiError if it fails, also halfway through.
+ * Aborting `signal` rejects with an AbortError.
+ */
+export async function streamChat({ message, history, onDelta, signal }) {
+  if (getSession()?.demo) {
+    const { demoChat } = await import('../demo/chat')
+    return demoChat({ message, onDelta, signal })
+  }
 
-    const response = await fetch(`${baseURL}/chat/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
-    })
+  const response = await openStream({ message, history }, signal)
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
 
-    if (!response.ok) {
-        throw new Error(`Chat request failed with status ${response.status}`)
+  while (true) {
+    let chunk
+    try {
+      chunk = await reader.read()
+    } catch (err) {
+      if (err.name === 'AbortError') throw err
+      throw toApiError(err) // connection dropped mid-answer
     }
+    if (chunk.done) break
 
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
+    buffer += decoder.decode(chunk.value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop()
 
-    while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-
-        buffer += decoder.decode(value, { stream: true })
-        const events = buffer.split('\n')
-        buffer = events.pop() || ''
-
-        for (const event of events) {
-            const line = event.split('\n').find(item => item.startsWith('data: '))
-            if (!line) continue
-
-            const data = line.slice(6)
-            if (data === '[DONE]') {
-                onDone?.()
-                return
-            }
-
-            try {
-                const payload = JSON.parse(data)
-                if (payload.error) {
-                    onError?.(payload.error)
-                    return
-                }
-                if (payload.delta) onDelta(payload.delta)
-            } catch {
-                onError?.('Invalid stream response')
-                return
-            }
-        }
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue
+      const data = line.slice(6)
+      if (data === '[DONE]') return
+      const event = JSON.parse(data)
+      if (event.error) throw new ApiError({ code: event.code ?? 'INTERNAL_ERROR', message: event.error })
+      if (event.delta) onDelta(event.delta)
     }
-
-    onDone?.()
+  }
+  // The stream ended without [DONE]: the server stopped before finishing.
+  throw new ApiError({ code: 'AI_BAD_RESPONSE' })
 }
-
-export const getDocuments = () => {
-    return api.get('/get_documents')
-}
-export const getRecordsCount  = () =>{
-    return api.get('/get_records_count')
-}
-
-export const upload_CV = (file) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return api.post('/upload_cv', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-    })
-}
-
-export const ingestDocument = (file) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    
-    return api.post('/ingest_document', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-    })
-}
-
-export const getCV = () => {
-    return api.get("/get_cv")
-}
-
-
-
-export default api
-

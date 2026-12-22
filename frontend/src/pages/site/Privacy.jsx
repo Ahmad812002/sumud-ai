@@ -9,17 +9,18 @@ import { CONTACT_EMAIL, GITHUB_URL } from '../../config/site'
 
 const summary = [
   'We only collect what Sumud needs to work: your account email, the documents you upload, and what you type into it.',
-  'Your documents are used to answer your requests. We do not sell them, show them to advertisers, or use them for anything else.',
+  'We do not sell your documents, show them to advertisers, or use them to train anything.',
+  'Sumud is an early version. Accounts on the same installation share one document store for now, so please use sample files until that changes.',
   'To work, Sumud sends pieces of your documents to a small number of providers, listed below.',
   'No ads, no analytics, no tracking cookies.',
   'The code is open source, so every claim on this page can be checked.',
 ]
 
 const providers = [
-  ['Supabase', 'Account sign-up and sign-in', 'Your email address and password'],
-  ['Chroma Cloud', 'Stores the searchable index of your documents', 'Pieces of your document text, your preferences'],
-  ['Nomic', 'Turns text into embeddings so it can be searched', 'Pieces of your documents and the job posts you paste'],
-  ['Google Gemini', 'Writes scores, cover letters and chat answers', 'The relevant pieces of your documents, your preferences, the job post or question'],
+  ['Supabase', 'Accounts and saved preferences', 'Your email address, password and job preferences'],
+  ['Chroma Cloud', 'Stores the searchable index of your documents', 'Pieces of your document text and the file names'],
+  ['Nomic', 'Turns text into embeddings so it can be searched', 'Pieces of your documents, the job posts you paste and your chat questions'],
+  ['Google Gemini', 'Writes scores, cover letters and chat answers', 'The relevant pieces of your documents, your preferences, the job post or question, and recent messages from the same chat'],
   ['Google Fonts', 'Serves the fonts on this website', 'Your IP address and browser details, as with any web request'],
 ]
 
@@ -52,6 +53,11 @@ const sections = [
           <li>The pieces and their embeddings are stored in a vector database, so Sumud can find the parts relevant to a job later.</li>
           <li>A copy of the original file is kept so it can be shown back to you, for example as your CV preview.</li>
         </ol>
+        <p>
+          <strong>One store for everyone, for now.</strong> This early version keeps the pieces from every account on an
+          installation in the same database, and a search can find any of them. Separate storage for each account is the
+          next change we are making. Until then, please upload sample files only, or run Sumud yourself.
+        </p>
         <p>If you upload a file that is already stored, Sumud recognises it and does not store it again. When you upload a new CV, the previous CV and its pieces are replaced.</p>
         <p>When you score a job, ask a question or generate a letter, Sumud searches your pieces for the most relevant ones and sends only those, together with your request, to the language model.</p>
       </>
@@ -84,11 +90,14 @@ const sections = [
     title: 'What stays in your browser',
     body: (
       <>
-        <p>Two things are saved in your browser’s local storage, on your device only:</p>
+        <p>These are saved in your browser, on your device only:</p>
         <ul>
-          <li><strong>Your theme choice</strong>, light or dark, inside the app.</li>
+          <li><strong>Your sign-in session</strong>, so you don’t have to sign in on every visit. It goes when you sign out, or when you close the tab if you turned off “Keep me signed in”.</li>
+          <li><strong>Your applications and scores</strong>, including saved letters and your notes.</li>
+          <li><strong>Your theme choice.</strong></li>
           <li><strong>Your chat history</strong>, so a conversation is still there when you come back. You can clear it at any time from the chat screen.</li>
         </ul>
+        <p>You can download or clear all of this under Settings. On a shared computer, clear it before you leave: signing out keeps it for your next visit.</p>
         <p>Sumud does not use cookies for tracking, and there are no analytics, advertising or social media scripts on this website or in the app.</p>
       </>
     ),
@@ -99,7 +108,7 @@ const sections = [
     body: (
       <ul>
         <li>Sell your data, or share it with advertisers or recruiters.</li>
-        <li>Use your documents for anything other than answering your own requests.</li>
+        <li>Use your documents to train AI models of our own.</li>
         <li>Write your document text, prompts or AI replies to our logs. Our engineering rules allow only metadata in logs, such as counts and lengths.</li>
       </ul>
     ),
@@ -110,11 +119,12 @@ const sections = [
     body: (
       <>
         <p>
-          Sumud does not yet have a delete button for your account and documents. Until it does, email{' '}
+          You can delete your CV and any other document on the Documents page. The file and its searchable pieces are
+          removed straight away. There is no button to delete a whole account yet. Until there is, email{' '}
           <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Delete my Sumud data')}`}>{CONTACT_EMAIL}</a>{' '}
           from the address you signed up with, and we will delete your account, documents, embeddings and preferences.
         </p>
-        <p>You can clear your chat history yourself at any time, since it is stored only in your browser.</p>
+        <p>Applications, scores and chat history are stored only in your browser, so you can clear them yourself in Settings.</p>
       </>
     ),
   },
@@ -149,7 +159,6 @@ export default function Privacy() {
       <title>Privacy · Sumud AI</title>
       <meta name="description" content="What Sumud collects, how your documents are processed, and who else handles your data." />
       <LegalPage
-        label="Privacy"
         title="How Sumud handles your data."
         intro="Sumud works because you trust it with your career documents. This page explains, in plain language, exactly what happens to them."
         summary={summary}

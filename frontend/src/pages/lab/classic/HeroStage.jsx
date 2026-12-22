@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { Check, FileText, MapPin, Minus, PenLine, Sparkle } from 'lucide-react'
 import Floater from './Floater'
-import ScoreRing from '../../ui/ScoreRing'
+import ScoreRing from '../../../components/ui/ScoreRing'
 import { useInView, usePointerParallax, useTypewriter } from '../../../lib/motion'
 
 const strengths = ['4 years of React and TypeScript', 'Led a design-system migration', 'Fluent English, B2 German']
@@ -46,7 +46,7 @@ function FitCard({ active }) {
         </ul>
       </div>
 
-      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-[var(--r-md)] bg-fg text-[15px] font-[550] text-white">
+      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-[var(--r-md)] bg-fg text-[15px] font-[550] text-bg">
         <PenLine size={16} aria-hidden="true" /> Draft cover letter
       </div>
     </div>
