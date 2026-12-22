@@ -38,10 +38,7 @@ app.add_middleware(
 
 )
 
-# Uploaded files are private, so these folders are never mounted as static files.
-# The CV preview is served by GET /api/v1/cv_file, which checks the session.
-os.makedirs("knowledge_base/cv", exist_ok=True)
-
+# A safety net: a new route in these files needs a session even if its author forgets to ask for one.
 signed_in = [Depends(get_current_user)]
 
 app.include_router(scorer.router, prefix="/api/v1", tags=["scorer"], dependencies=signed_in)

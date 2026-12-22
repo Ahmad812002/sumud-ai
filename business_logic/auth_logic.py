@@ -21,7 +21,25 @@ def sign_up_user(email: str, password: str) -> str:
         except Exception:
             logger.critical("Orphan auth user, delete manually: %s", user_id, exc_info=True)
         raise
+    try:
+        db.send_confirmation_email(email)
+    except (AuthError, exceptions.ExternalServiceError):
+        logger.error("Confirmation email not sent for user %s", user_id, exc_info=True)
     return user_id
+
+def resend_confirmation_email(email: str) -> None:
+    # Supabase raises nothing for an unknown or already confirmed address, so the answer
+    # does not say who has an account.
+    try:
+        db.send_confirmation_email(email)
+    except AuthError as e:
+        if getattr(e, "code", None) in RATE_LIMIT_CODES:
+            raise exceptions.TooManyRequestsError(
+                "An email was requested a moment ago. Wait a minute, then try again."
+            ) from e
+        raise exceptions.ExternalServiceError(
+            "Could not send the email. Please wait a minute and try again."
+        ) from e
 
 def translate_auth_error(e: AuthError) -> exceptions.SumudError:
     code = getattr(e, "code", None)            # check what your supabase version exposes
@@ -30,9 +48,13 @@ def translate_auth_error(e: AuthError) -> exceptions.SumudError:
         return exceptions.UserAlreadyExistsError("An account with this email already exists")
     if code == "weak_password":
         return exceptions.InvalidInputError("This password is too easy to guess. Try a longer one.")
+    if code == "validation_failed":     # Supabase refuses passwords over 72 characters
+        return exceptions.InvalidInputError(
+            "This email or password can't be used. Check the email, and keep the password to 72 characters or fewer."
+        )
     if code in RATE_LIMIT_CODES:
         return exceptions.TooManyRequestsError("Too many attempts. Wait a minute, then try again.")
-    return exceptions.ExternalServiceError("Sign up failed", details={"reason": str(e)})
+    return exceptions.ExternalServiceError("Sign up is not available right now. Please try again in a moment.", details={"reason": str(e)})
 
 def get_current_user_id(token: str) -> str:
     return db.get_user_id_from_token(token)

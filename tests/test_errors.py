@@ -2,10 +2,9 @@
 import inspect
 import pytest
 from fastapi.testclient import TestClient
-from supabase_auth.errors import AuthApiError, AuthRetryableError
 import error_handlers, exceptions, main
-from business_logic import cover_letter_logic, scorer_logic, sign_in_logic
-from data_access import db
+from business_logic import cover_letter_logic, scorer_logic
+from config.settings import DEFAULT_N_RESULTS, THRESHOLD
 from routers.dependencies import get_current_user
 
 ORIGIN = {"Origin": "http://localhost:5173"}
@@ -53,24 +52,8 @@ def test_validation_errors_are_per_field_and_never_echo_the_password(client):
 
     assert response.status_code == 422
     assert set(response.json()["fields"]) == {"email", "password"}
-    assert response.json()["fields"]["password"] == "Use at least 10 characters"
+    assert response.json()["fields"]["password"] == "Use at least 15 characters"
     assert "hunter2" not in response.text
-
-
-# ---------- sign in ----------
-
-@pytest.mark.parametrize("error, email_exists, expected", [
-    (AuthApiError("bad", 400, "invalid_credentials"), True, exceptions.AuthenticationError),
-    (AuthApiError("bad", 400, "invalid_credentials"), False, exceptions.UserNotFoundError),
-    (AuthApiError("slow down", 429, "over_request_rate_limit"), True, exceptions.TooManyRequestsError),
-    (AuthRetryableError("down", 503), True, exceptions.ExternalServiceError),     # used to say "Incorrect password"
-])
-def test_sign_in_errors_say_what_really_happened(monkeypatch, error, email_exists, expected):
-    monkeypatch.setattr(db, "auth_user", raises(error))
-    monkeypatch.setattr(db, "auth_email_exists", lambda email: email_exists)
-
-    with pytest.raises(expected):
-        sign_in_logic.sign_in_user("a@b.com", "StrongPass123!")
 
 
 # ---------- scorer and cover letter ----------
@@ -78,7 +61,7 @@ def test_sign_in_errors_say_what_really_happened(monkeypatch, error, email_exist
 @pytest.fixture
 def scorer(monkeypatch):
     monkeypatch.setattr(scorer_logic, "collecting_preferences", lambda user_id: {"preferences": f"remote for {user_id}"})
-    monkeypatch.setattr(scorer_logic, "get_embeddings", lambda *a: [[0.0]])
+    monkeypatch.setattr(scorer_logic, "embed_texts", lambda *a: [[0.0]])
     monkeypatch.setattr(scorer_logic, "find_relevant_chunks", lambda *a: [{"document": "React"}])
 
 
@@ -101,24 +84,48 @@ def test_score_uses_the_preferences_of_this_user(scorer, monkeypatch):
     assert result["fit_score"] == 87 and result["gaps"] == []
 
 
-@pytest.mark.parametrize("reply", ["not json", '{"fit_score": 80}', answer('"high"')])
-def test_unusable_ai_answer_is_not_a_crash(scorer, monkeypatch, reply):
+def test_score_searches_only_this_users_documents(scorer, monkeypatch):
+    calls = []
+    chunks = [{"distance": 0.2, "document": "React", "metadata": {"source": "cv.pdf"}}]
+    monkeypatch.setattr(scorer_logic, "embed_texts", lambda *a: calls.append(a) or [[0.5]])
+    monkeypatch.setattr(scorer_logic, "find_relevant_chunks", lambda *a: calls.append(a) or chunks)
+    monkeypatch.setattr(scorer_logic.llm, "llm_scorer", lambda *a: answer(80))
+
+    result = scorer_logic.run_scorer("user-1", f"  {JOB}  ")
+
+    assert calls == [([JOB], "query"), ("user-1", [0.5], DEFAULT_N_RESULTS, THRESHOLD)]
+    assert result["profile_chunks"] == chunks
+
+
+@pytest.mark.parametrize("raw, shown", [("140", 100), ("-5", 0), ("87.4", 87)])
+def test_score_stays_between_0_and_100(scorer, monkeypatch, raw, shown):
+    monkeypatch.setattr(scorer_logic.llm, "llm_scorer", lambda *a: answer(raw))
+
+    assert scorer_logic.run_scorer("user-1", JOB)["fit_score"] == shown
+
+
+@pytest.mark.parametrize("reply", ["not json", "[]", '{"fit_score": 80}', answer('"high"'), answer("null"), answer("Infinity")])
+def test_unusable_ai_answer_is_not_a_crash(client, scorer, monkeypatch, reply):
     monkeypatch.setattr(scorer_logic.llm, "llm_scorer", lambda *a: reply)
 
-    with pytest.raises(exceptions.LLMResponseError):
-        scorer_logic.run_scorer("user-1", JOB)
+    response = client.post("/api/v1/scorer", json={"job_description": JOB})
+
+    assert (response.status_code, response.json()["code"]) == (502, "AI_BAD_RESPONSE")
 
 
-def test_nothing_relevant_is_its_own_error(scorer, monkeypatch):
+def test_nothing_relevant_is_its_own_error(client, scorer, monkeypatch):
     monkeypatch.setattr(scorer_logic, "find_relevant_chunks", lambda *a: [])
 
-    with pytest.raises(exceptions.NoRelevantDocumentsError):
-        scorer_logic.run_scorer("user-1", JOB)
+    response = client.post("/api/v1/scorer", json={"job_description": JOB})
+
+    assert (response.status_code, response.json()["code"]) == (422, "NO_RELEVANT_DOCUMENTS")
 
 
-def test_short_job_post_is_not_blamed_on_documents():
-    with pytest.raises(exceptions.InvalidInputError, match="too short"):
-        scorer_logic.run_scorer("user-1", "  dev  ")
+def test_short_job_post_is_not_blamed_on_documents(client):
+    response = client.post("/api/v1/scorer", json={"job_description": "  dev  "})
+
+    assert (response.status_code, response.json()["code"]) == (400, "INVALID_INPUT")
+    assert "too short" in response.json()["detail"]
 
 
 def test_german_letter_receives_soft_skills_as_strengths(monkeypatch):

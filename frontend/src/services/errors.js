@@ -32,6 +32,7 @@ const COPY = {
   SERVER_MISCONFIGURED: 'Sumud isn’t set up correctly on the server. This one is ours to fix, not yours.',
   INTERNAL_ERROR: 'Something broke on our side. Try again, and tell us if it keeps happening.',
   SESSION_EXPIRED: 'Your session has ended. Sign in again to carry on.',
+  DUPLICATE_DOCUMENT: 'You’ve already added this file, maybe under another name.',
   TOO_MANY_REQUESTS: 'Too many attempts. Wait a minute, then try again.',
 }
 

@@ -24,7 +24,7 @@ STATUS_MAP = {
     exceptions.DocumentReadError: 422,
     exceptions.FileTooLargeError: 413,
     exceptions.DocumentNotFoundError: 404,
-    exceptions.NoRelevantDocumentsError: 422,
+    exceptions.NoRelevantContextError: 422,
     exceptions.InvalidInputError: 400,
     exceptions.VectorStoreError: 503,           # our database is unavailable or failing
     exceptions.EmbeddingServiceError: 502,      # external provider failed
@@ -36,6 +36,7 @@ STATUS_MAP = {
     exceptions.ConfigurationError: 500,
     exceptions.UserAlreadyExistsError: 409,
     exceptions.AuthenticationError: 401,
+    exceptions.EmailNotConfirmedError: 403,
     exceptions.InvalidTokenError: 401,
     exceptions.UserNotFoundError: 404,
     exceptions.TooManyRequestsError: 429,
@@ -74,6 +75,8 @@ def _field_message(error: dict) -> str:
         return "This field is required"
     if field == "email":
         return "Enter a valid email address, like name@example.com"
+    if kind == "value_error" and field == "password":
+        return str(ctx["error"])    # our own rule text from SignUpRequest, never the password itself
     if kind == "string_too_short":
         return f"Use at least {ctx.get('min_length')} characters" if ctx.get("min_length", 0) > 1 else "This field is required"
     if kind == "string_too_long":

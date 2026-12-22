@@ -27,16 +27,18 @@ class FileTooLargeError(DocumentError):
     code = "FILE_TOO_LARGE"
 class DocumentNotFoundError(DocumentError):
     code = "DOCUMENT_NOT_FOUND"
-class NoRelevantDocumentsError(DocumentError):   # nothing stored matches this job
-    code = "NO_RELEVANT_DOCUMENTS"
 
 # input and users
 class InvalidInputError(SumudError):
     code = "INVALID_INPUT"
 class UserAlreadyExistsError(SumudError):
     code = "USER_ALREADY_EXISTS"
-class AuthenticationError(SumudError):    # account exists, wrong password
-    code = "WRONG_PASSWORD"
+class NoRelevantContextError(SumudError):    # nothing the user stored matches this job
+    code = "NO_RELEVANT_DOCUMENTS"
+class AuthenticationError(SumudError):    # wrong email or wrong password: we never say which
+    code = "WRONG_CREDENTIALS"
+class EmailNotConfirmedError(SumudError):    # right password, but the email link was not clicked yet
+    code = "EMAIL_NOT_CONFIRMED"
 class UserNotFoundError(SumudError):      # no account with this email (new function in supabase db)
     code = "USER_NOT_FOUND"
 class InvalidTokenError(SumudError):      # missing, expired or revoked session

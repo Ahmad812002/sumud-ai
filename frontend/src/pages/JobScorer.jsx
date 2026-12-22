@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BookmarkCheck, BookmarkPlus, PenLine, X } from 'lucide-react'
 import { scoreJob, generateCoverLetter } from '../services/api'
+import { ApiError } from '../services/errors'
 import AppPage, { Spinner } from '../components/app/AppPage'
 import Button from '../components/ui/Button'
 import ErrorNotice from '../components/feedback/ErrorNotice'
@@ -13,6 +14,7 @@ import { useSession } from '../auth/useSession'
 import { JOB_POSTS } from '../demo/sample'
 import { useStored } from '../lib/store'
 import { ago, guessJob, useApplications, useScores } from '../lib/applications'
+import { buildLetter } from '../lib/letter'
 import { scrollBehavior } from '../lib/motion'
 
 const MIN_LENGTH = 50
@@ -142,8 +144,8 @@ export default function JobScorer() {
     setWriting(true)
     setLetterError(null)
     try {
-      const parts = await generateCoverLetter(entry.jobText, entry.result)
-      const letter = [parts.opening, parts.middle, parts.soft_skills, parts.closing].filter(Boolean).join('\n\n')
+      const letter = buildLetter(await generateCoverLetter(entry.jobText, entry.result))
+      if (!letter) throw new ApiError({ code: 'AI_BAD_RESPONSE' })
       updateScore(entry.id, { letter })
       if (previous) {
         toast({
@@ -200,7 +202,7 @@ export default function JobScorer() {
             aria-describedby={`${id}-hint`}
           />
           <p id={`${id}-hint`} role={inputError ? 'alert' : undefined} className={`mt-2 text-[13.5px] ${inputError ? 'text-brand-red' : 'text-fg-3'}`}>
-            {inputError || 'Include the requirements. German posts work too, but matching is stronger in English.'}
+            {inputError || 'Include the requirements. German posts work too.'}
           </p>
           {session?.demo && (
             <div className="mt-4 flex flex-wrap items-center gap-2">

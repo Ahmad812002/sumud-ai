@@ -60,7 +60,8 @@ export default function YourData() {
         <p aria-live="polite" className="sr-only">{count} of {pieces.length} pieces picked</p>
 
         <p className="mt-14 max-w-[720px] border-t border-on-band/15 pt-8 text-[15px] leading-relaxed text-on-band/75">
-          Nomic makes the pieces searchable and Google Gemini does the writing. You can{' '}
+          Your pieces stay in your account, and nobody else’s search can reach them. Google Gemini makes them searchable and does the
+          writing. You can{' '}
           <Link to="/privacy" className="band-link">read how your data is handled</Link>, or{' '}
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="band-link">check the code</a>.
         </p>

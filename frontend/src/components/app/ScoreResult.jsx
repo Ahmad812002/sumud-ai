@@ -47,7 +47,7 @@ export default function ScoreResult({ title, result, children }) {
         </p>
       )}
       {sources.length > 0 && (
-        <p className="mt-3 text-[13.5px] text-fg-3">Based on {sources.join(', ')}</p>
+        <p className="mt-3 break-words text-[13.5px] text-fg-3">Based on {sources.join(', ')}</p>
       )}
       {children && <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-hairline pt-6">{children}</div>}
     </section>

@@ -3,6 +3,7 @@ import { Copy, Download, RefreshCw } from 'lucide-react'
 import Button from '../ui/Button'
 import { Spinner } from './AppPage'
 import { useToast } from './toast-context'
+import { NAME_LINE } from '../../lib/letter'
 
 /** The letter, editable and saved as you type (through onChange). */
 export default function LetterEditor({ value, onChange, onRewrite, rewriting, company }) {
@@ -57,7 +58,13 @@ export default function LetterEditor({ value, onChange, onRewrite, rewriting, co
         className="field mt-4 min-h-[360px] resize-none overflow-hidden p-5 text-[16px] leading-[1.7] md:p-7"
         value={value}
         onChange={e => onChange(e.target.value)}
+        aria-describedby={value.includes(NAME_LINE) ? `${id}-name` : undefined}
       />
+      {value.includes(NAME_LINE) && (
+        <p id={`${id}-name`} className="mt-3 text-[14px] text-fg-2">
+          Replace <span className="font-semibold text-fg">{NAME_LINE}</span> at the end with your own name before you send it.
+        </p>
+      )}
       <div className="mt-5 flex flex-wrap gap-3">
         <Button onClick={download} disabled={pdfLoading || !words} aria-busy={pdfLoading}>
           {pdfLoading ? <Spinner /> : <Download aria-hidden="true" />} Download PDF

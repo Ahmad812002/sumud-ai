@@ -19,9 +19,9 @@ function greeting() {
   return hour < 5 ? 'Still up?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-function Setup({ hasCV, hasPreferences }) {
+function Setup({ hasDocuments, hasPreferences }) {
   const steps = [
-    { done: hasCV, title: 'Add your CV', body: 'A PDF is enough to start.', to: '/app/documents' },
+    { done: hasDocuments, title: 'Add your first document', body: 'Your CV is the best place to start.', to: '/app/documents' },
     { done: hasPreferences, title: 'Say what you’re looking for', body: 'Place, hours, field. A sentence will do.', to: '/app/settings' },
     { done: false, title: 'Score your first job', body: 'Paste any post you’ve been looking at.', to: '/app/scorer' },
   ]
@@ -76,9 +76,9 @@ export default function Dashboard() {
   const { applications, sent, interviews, followUps } = useApplications()
   const { scores } = useScores()
 
-  const hasCV = setup.data?.documents.length > 0
+  const hasDocuments = setup.data?.documents.some(doc => doc.status === 'ready')
   const hasPreferences = Boolean(setup.data?.preferences)
-  const needsSetup = setup.data && (!hasCV || !hasPreferences || (!scores.length && !applications.length))
+  const needsSetup = setup.data && (!hasDocuments || !hasPreferences || (!scores.length && !applications.length))
   const interviewing = applications.filter(app => app.status === 'interview')
   const unsent = applications.filter(app => app.status === 'saved').slice(0, 3)
 
@@ -118,7 +118,7 @@ export default function Dashboard() {
         <div className="space-y-10">
           {setup.error && <ErrorNotice error={setup.error} title="Couldn’t load your documents" onRetry={setup.reload} busy={setup.loading} />}
           {setup.loading && !setup.data && !setup.error && <div className="skeleton h-40 w-full" />}
-          {needsSetup && <Setup hasCV={hasCV} hasPreferences={hasPreferences} />}
+          {needsSetup && <Setup hasDocuments={hasDocuments} hasPreferences={hasPreferences} />}
 
           {followUps.length > 0 && (
             <List title="Time to follow up">

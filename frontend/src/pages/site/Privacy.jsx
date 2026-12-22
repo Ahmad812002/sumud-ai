@@ -10,17 +10,16 @@ import { CONTACT_EMAIL, GITHUB_URL } from '../../config/site'
 const summary = [
   'We only collect what Sumud needs to work: your account email, the documents you upload, and what you type into it.',
   'We do not sell your documents, show them to advertisers, or use them to train anything.',
-  'Sumud is an early version. Accounts on the same installation share one document store for now, so please use sample files until that changes.',
+  'Your documents belong to your account. When Sumud searches, it searches yours and nobody else’s.',
+  'Sumud keeps the text of your documents, not the original files.',
   'To work, Sumud sends pieces of your documents to a small number of providers, listed below.',
   'No ads, no analytics, no tracking cookies.',
   'The code is open source, so every claim on this page can be checked.',
 ]
 
 const providers = [
-  ['Supabase', 'Accounts and saved preferences', 'Your email address, password and job preferences'],
-  ['Chroma Cloud', 'Stores the searchable index of your documents', 'Pieces of your document text and the file names'],
-  ['Nomic', 'Turns text into embeddings so it can be searched', 'Pieces of your documents, the job posts you paste and your chat questions'],
-  ['Google Gemini', 'Writes scores, cover letters and chat answers', 'The relevant pieces of your documents, your preferences, the job post or question, and recent messages from the same chat'],
+  ['Supabase', 'Runs sign-in, sends the confirmation email, and stores your preferences and documents', 'Your email address, password and job preferences; the text of your documents in pieces, their embeddings and the file names'],
+  ['Google Gemini', 'Turns text into embeddings so it can be searched, and writes scores, cover letters and chat answers', 'The text and file name of each document you add, the job posts you paste, your chat questions and recent messages from the same chat, your preferences, and the results a letter is built from'],
   ['Google Fonts', 'Serves the fonts on this website', 'Your IP address and browser details, as with any web request'],
 ]
 
@@ -32,7 +31,7 @@ const sections = [
       <>
         <p>Sumud collects only what you give it:</p>
         <ul>
-          <li><strong>Account details.</strong> Your email address and password when you sign up. Passwords are handled by our authentication provider and are never stored by Sumud in plain text.</li>
+          <li><strong>Account details.</strong> Your email address and password when you sign up. We use the address to send you a link that confirms it is yours. Passwords are handled by Supabase, our sign-in provider; Sumud passes yours on and does not keep a copy.</li>
           <li><strong>Documents you upload.</strong> CVs, cover letters, project write-ups, certificates and similar files, in PDF, Word, text or Markdown format.</li>
           <li><strong>Your preferences.</strong> What you tell Sumud you want from a job, such as location or working style.</li>
           <li><strong>What you type.</strong> The job posts you paste and the questions you ask in chat.</li>
@@ -49,17 +48,15 @@ const sections = [
         <p>When you upload a document:</p>
         <ol>
           <li>The file is saved temporarily while its text is read. The temporary copy is deleted as soon as processing finishes.</li>
-          <li>The text is split into small overlapping pieces, and each piece is converted into an embedding (a list of numbers that represents its meaning).</li>
-          <li>The pieces and their embeddings are stored in a vector database, so Sumud can find the parts relevant to a job later.</li>
-          <li>A copy of the original file is kept so it can be shown back to you, for example as your CV preview.</li>
+          <li>The text is split into small overlapping pieces, and Google Gemini converts each piece into an embedding (a list of numbers that represents its meaning).</li>
+          <li>The pieces, their embeddings and the file name are stored in our Supabase database under your account, so Sumud can find the parts relevant to a job later. The original file is not kept.</li>
         </ol>
         <p>
-          <strong>One store for everyone, for now.</strong> This early version keeps the pieces from every account on an
-          installation in the same database, and a search can find any of them. Separate storage for each account is the
-          next change we are making. Until then, please upload sample files only, or run Sumud yourself.
+          <strong>Your documents stay with your account.</strong> Every piece is stored with the account it belongs to,
+          and each search, list and deletion covers the signed-in person’s documents only.
         </p>
-        <p>If you upload a file that is already stored, Sumud recognises it and does not store it again. When you upload a new CV, the previous CV and its pieces are replaced.</p>
-        <p>When you score a job, ask a question or generate a letter, Sumud searches your pieces for the most relevant ones and sends only those, together with your request, to the language model.</p>
+        <p>If you upload a file you already have, Sumud recognises it, even under another name, and does not store it again. A new version of your CV is added next to the old one, so delete the old one if you no longer want it used.</p>
+        <p>When you score a job, ask a question or generate a letter, Sumud searches your pieces for the most relevant ones and sends only those, together with your request, to Google Gemini.</p>
       </>
     ),
   },
@@ -119,8 +116,8 @@ const sections = [
     body: (
       <>
         <p>
-          You can delete your CV and any other document on the Documents page. The file and its searchable pieces are
-          removed straight away. There is no button to delete a whole account yet. Until there is, email{' '}
+          You can delete any document on the Documents page. Its text, embeddings and file name are deleted from our
+          database with it. There is no button to delete a whole account yet. Until there is, email{' '}
           <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Delete my Sumud data')}`}>{CONTACT_EMAIL}</a>{' '}
           from the address you signed up with, and we will delete your account, documents, embeddings and preferences.
         </p>

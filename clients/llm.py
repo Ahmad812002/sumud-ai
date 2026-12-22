@@ -67,18 +67,6 @@ def llm_cover_letter(prompt, job_description) -> str:
         temperature=1,
     )
 
-
-# LLM function to generate chat_bot
-def llm_chat(prompt, message) -> str:
-    
-    return _call_llm(
-        "chat",
-        messages=[prompt, {"role": "user", "content": message}],
-        max_tokens=2048,
-        reasoning_effort="high",
-        temperature=1.0,
-    )
-
 def llm_chat_stream(prompt, message, history=None) -> Iterator[str]:
     """Open the stream now (errors are raised here) and return an iterator of text chunks.
 

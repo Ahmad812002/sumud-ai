@@ -77,7 +77,7 @@ const sections = [
     title: 'Third-party services',
     body: (
       <p>
-        Sumud depends on outside providers for accounts, storage, search and AI writing. They are listed on our{' '}
+        Sumud depends on outside providers for accounts, email, storage, search and AI writing. They are listed on our{' '}
         <Link to="/privacy#who-else-processes-your-data">Privacy page</Link>. If one of them is unavailable, parts of
         Sumud may stop working until it is back.
       </p>

@@ -11,7 +11,7 @@ const faqs = [
   },
   {
     q: 'What can I upload?',
-    a: 'PDF, Word (.docx), plain text and Markdown files. CVs, old cover letters, project write-ups and certificates all help. If you upload the same file twice, it is only stored once.',
+    a: 'PDF, Word (.docx), plain text and Markdown files. CVs, old cover letters, project write-ups and certificates all help. If you upload a file you already have, Sumud tells you and doesn’t store it twice.',
   },
   {
     q: 'How is the fit score calculated?',
@@ -23,11 +23,11 @@ const faqs = [
   },
   {
     q: 'Does it work for jobs in German?',
-    a: 'Sumud writes the letter in German when the post is in German. Finding the right parts of your documents works best in English for now, so a German post can score lower than it should.',
+    a: 'Yes. When the post is in German, Sumud writes the letter in German and follows the conventions of a German application. As with any draft, read it through before you send it.',
   },
   {
     q: 'Where do my documents go?',
-    a: 'Your documents are split into small pieces and stored in a vector database. Nomic turns those pieces into something searchable, and Google Gemini reads the few that matter for each score, letter or answer. This early version keeps all accounts in one shared store, so use sample files for now or run Sumud yourself.',
+    a: 'Sumud reads the text, splits it into small pieces and keeps those in your account in a Supabase database. The original file is not kept. Google Gemini makes the pieces searchable, then reads the few that matter for each score, letter or answer. A search only looks through your own documents, and deleting a document deletes its pieces.',
   },
 ]
 

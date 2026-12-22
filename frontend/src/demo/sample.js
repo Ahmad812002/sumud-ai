@@ -72,7 +72,7 @@ Remote within the EU
   },
 ]
 
-const daysAgo = days => new Date(Date.now() - days * 86_400_000).toISOString()
+export const daysAgo = days => new Date(Date.now() - days * 86_400_000).toISOString()
 
 export function sampleApplications() {
   const make = (id, title, company, status, score, created, applied, interview, extra) => ({

@@ -16,7 +16,7 @@ export function downloadLetter(text, company = '') {
   let y = MARGIN + 5
 
   doc.setFont('helvetica', 'normal').setFontSize(11)
-  const locale = /sehr geehrte|mit freundlichen grüßen/i.test(text) ? 'de-DE' : 'en-GB'
+  const locale = /sehr geehrte|hallo zusammen|grüße/i.test(text) ? 'de-DE' : 'en-GB'
   const date = new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
   doc.text(date, MARGIN + width, y, { align: 'right' })
   y += LINE * 2.5

@@ -51,14 +51,6 @@ api.interceptors.request.use(async config => {
 api.interceptors.response.use(
   response => response.data,
   async err => {
-    // With responseType "blob", the error body arrives as a blob as well.
-    if (err.response?.data instanceof Blob) {
-      try {
-        err.response.data = JSON.parse(await err.response.data.text())
-      } catch {
-        err.response.data = null
-      }
-    }
     const error = toApiError(err)
     const config = err.config
     if (error.code === 'SESSION_EXPIRED' && config && !config.public && !config.retried && getSession()) {
@@ -70,6 +62,8 @@ api.interceptors.response.use(
 )
 
 export const signUp = (email, password) => api.post('/signup', { email, password }, { public: true })
+/** Always succeeds for a well-formed address: the server does not reveal whether the account exists. */
+export const resendConfirmation = email => api.post('/resend-confirmation', { email }, { public: true })
 export const signIn = (email, password) => api.post('/signin', { email, password }, { public: true })
 export const signOut = (allDevices = false) => api.post('/signout', null, { params: { all_devices: allDevices } })
 
@@ -86,6 +80,7 @@ export const generateCoverLetter = (jobDescription, result, signal) =>
       fit_category: result.fit_category,
       matching_points: result.matching_points,
       soft_skills: result.soft_skills,
+      gaps: result.gaps,
       reasoning: result.reasoning,
       // The scorer returns chunks as objects; the letter endpoint expects one text block.
       profile_chunks: result.profile_chunks.map(chunk => chunk.document).join('\n\n'),
@@ -100,26 +95,19 @@ export const savePreferences = preferences => api.post('/upsert_preferences', { 
 
 /* ---------- Documents ---------- */
 
+const toDocument = row => ({ id: row.id, name: row.file_name, status: row.status, addedAt: row.created_at })
+
 const asForm = file => {
   const form = new FormData()
   form.append('file', file)
   return form
 }
 // No Content-Type header: the browser has to add the multipart boundary itself.
-export const listDocuments = () => api.get('/documents')
-export const ingestDocument = file => api.post('/ingest_document', asForm(file), { timeout: AI })
+/** @returns {Promise<{id: string, name: string, status: 'processing' | 'ready' | 'failed', addedAt: string}[]>} */
+export const listDocuments = () => api.get('/get_documents').then(rows => rows.map(toDocument))
+export const ingestDocument = file =>
+  api.post('/ingest_document', asForm(file), { timeout: AI }).then(({ document }) => toDocument(document))
 export const deleteDocument = id => api.delete(`/documents/${id}`)
-export const uploadCV = file => api.post('/upload_cv', asForm(file), { timeout: AI })
-
-/** The CV as a blob URL, or null when there is none. The file is private, so it can't be linked to directly. */
-export async function loadCV() {
-  try {
-    return URL.createObjectURL(await api.get('/cv_file', { responseType: 'blob' }))
-  } catch (err) {
-    if (err.code === 'DOCUMENT_NOT_FOUND') return null
-    throw err
-  }
-}
 
 /* ---------- Chat ---------- */
 
