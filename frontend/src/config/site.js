@@ -10,4 +10,4 @@ export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`
 
 // Bump when the Privacy or Terms text changes.
-export const LEGAL_LAST_UPDATED = '2026-12-01'
+export const LEGAL_LAST_UPDATED = '2026-12-22'

@@ -27,7 +27,6 @@ def _to_sumud_error(feature: str, e: openai.APIError):
 
 def _call_llm(feature: str, **kwargs) -> str | Iterator[str]:   # from typing import Iterator
     """The only place that talks to the provider. Every failure becomes one of our exceptions."""
-
     try:
         response = initialize_client().chat.completions.create(model=MODEL, timeout=60, **kwargs)
     except openai.APIError as e:
@@ -68,12 +67,14 @@ def llm_cover_letter(prompt, job_description) -> str:
         temperature=1,
     )
 
-def llm_chat_stream(prompt, message):
-    """Yield chat response text chunks as the model generates them."""
-    
+def llm_chat_stream(prompt, message, history=None) -> Iterator[str]:
+    """Open the stream now (errors are raised here) and return an iterator of text chunks.
+
+    `history` holds the earlier turns of this one conversation. It is passed in on every
+    call: a module-level list would mix the conversations of different users."""
     return _call_llm(
         "chat_streamer",
-        messages=[prompt, ({"role": "user", "content": message})],
+        messages=[prompt, *(history or []), {"role": "user", "content": message}],
         temperature=1.0,
         reasoning_effort="medium",
         max_tokens=2048,
@@ -93,7 +94,7 @@ def _read_stream(feature, stream):
                 got_text= True
                 yield text
     except openai.APIError as e:
-        raise _to_sumud_error("chat_streamer", e) from e
+        raise _to_sumud_error(feature, e) from e
     finally:
         stream.close()
     if not got_text:

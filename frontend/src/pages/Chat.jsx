@@ -1,222 +1,208 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowUp, RotateCcw, Square } from 'lucide-react'
 import { scrollBehavior } from '../lib/motion'
-import { ArrowUp, RotateCcw } from 'lucide-react'
-import { streamChatWithAi } from '../services/api'
+import { streamChat } from '../services/api'
 import Button from '../components/ui/Button'
+import ErrorNotice from '../components/feedback/ErrorNotice'
 import { useToast } from '../components/app/toast-context'
+import { readStored, writeStored } from '../lib/store'
 
-const GREETING = { role: 'assistant', content: 'Hello! How can I help with your job search today?' }
-const STORAGE_KEY = 'chat_history'
 const SUGGESTIONS = [
   'Which of my projects best shows leadership?',
   'Summarise my experience in three sentences.',
   'What should I highlight for a frontend role?',
+  'Help me practise for an interview.',
 ]
+const MAX_LENGTH = 4000 // same limit as ChatRequest in routers/chat.py
 
-function readHistory() {
+// Chats saved before accounts existed lived under one shared key. Move them to whoever signs in first.
+function adoptOldHistory() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : [GREETING]
+    const old = JSON.parse(localStorage.getItem('chat_history'))
+    localStorage.removeItem('chat_history')
+    return Array.isArray(old) ? old.slice(1).filter(m => m.content) : [] // the first entry was a fixed greeting
   } catch {
-    return [GREETING]
+    return []
   }
-}
-
-function TypingDots() {
-  return (
-    <span className="inline-flex items-center gap-1 py-1" aria-label="Sumud is thinking">
-      {[0, 1, 2].map(i => (
-        <span key={i} className="typing-dot h-1.5 w-1.5 rounded-full bg-fg-3" />
-      ))}
-    </span>
-  )
 }
 
 export default function Chat() {
   const id = useId()
   const { toast } = useToast()
+  const navigate = useNavigate()
+  const { state, pathname } = useLocation()
   const listRef = useRef(null)
   const inputRef = useRef(null)
-  const [input, setInput] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [messages, setMessages] = useState(readHistory)
+  const request = useRef(null)
+  const [messages, setMessages] = useState(() => {
+    const saved = readStored('chat', null) ?? adoptOldHistory()
+    return Array.isArray(saved) ? saved : []
+  })
+  const [input, setInput] = useState(state?.ask ?? '')
+  const [streaming, setStreaming] = useState(false)
+  const [failure, setFailure] = useState(null)
   // Messages already on screen when the page opened should not animate in.
-  const [historyLength] = useState(() => messages.length)
+  const [historyLength] = useState(messages.length)
+
+  // A question handed over by another page fills the box once; a reload should not bring it back.
+  useEffect(() => {
+    if (state?.ask) navigate(pathname, { replace: true, state: null })
+  }, [state, navigate, pathname])
+
+  useEffect(() => () => request.current?.abort(), [])
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
-    } catch {
-      // storage full or blocked: the conversation still works for this visit
-    }
-    const list = listRef.current
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: scrollBehavior() })
-  }, [messages])
+    if (!streaming) writeStored('chat', messages) // once per answer, not once per word
+  }, [messages, streaming])
 
-  // Composer grows with its content, up to about six lines.
+  // Follow the answer, unless the reader has scrolled up to read something else.
+  const following = useRef(true)
+  useEffect(() => {
+    const list = listRef.current
+    if (list && following.current) list.scrollTo({ top: list.scrollHeight, behavior: streaming ? 'auto' : scrollBehavior() })
+  }, [messages, failure, streaming])
+
+  // The box grows with its content, up to about six lines.
   useLayoutEffect(() => {
     const el = inputRef.current
-    if (!el) return
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 168)}px`
   }, [input])
 
-  const replaceLast = content =>
-    setMessages(prev => {
-      const next = [...prev]
-      next[next.length - 1] = { role: 'assistant', content }
-      return next
-    })
-
-  const handleSend = async () => {
-    const text = input.trim()
-    if (!text || loading) return
-
-    setMessages(prev => [...prev, { role: 'user', content: text }, { role: 'assistant', content: '' }])
-    setInput('')
-    setLoading(true)
-
+  const ask = async (text, earlier) => {
+    const controller = (request.current = new AbortController())
+    following.current = true
+    setFailure(null)
+    setStreaming(true)
+    setMessages([...earlier, { role: 'user', content: text }, { role: 'assistant', content: '' }])
+    let answer = ''
     try {
-      await streamChatWithAi(
-        text,
-        delta =>
-          setMessages(prev => {
-            const next = [...prev]
-            const last = next.length - 1
-            next[last] = { ...next[last], content: next[last].content + delta }
-            return next
-          }),
-        () => setLoading(false),
-        error => {
-          replaceLast(error || 'Sorry, streaming failed. Please try again.')
-          setLoading(false)
+      await streamChat({
+        message: text,
+        history: earlier.slice(-10),
+        signal: controller.signal,
+        onDelta: delta => {
+          answer += delta
+          setMessages(all => [...all.slice(0, -1), { role: 'assistant', content: answer }])
         },
-      )
+      })
     } catch (err) {
-      console.error(err)
-      replaceLast('Sorry, I couldn’t reach the Sumud server. Check that the backend is running and try again.')
-      setLoading(false)
+      if (!controller.signal.aborted) setFailure({ error: err, text, earlier })
+      // Keep a half-written answer if the reader stopped it; drop it if it broke, since retrying writes a new one.
+      if (!controller.signal.aborted || !answer) setMessages(all => all.slice(0, -1))
+    } finally {
+      setStreaming(false)
     }
   }
 
-  const handleKeyDown = e => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault()
-      handleSend()
-    }
+  const send = () => {
+    const text = input.trim()
+    if (!text || streaming) return
+    setInput('')
+    ask(text, messages)
   }
 
-  // Clearing is instant, with a few seconds to undo instead of a confirm dialog.
-  const clearHistory = () => {
+  const clear = () => {
     const previous = messages
-    setMessages([GREETING])
-    toast({
-      tone: 'info',
-      title: 'Conversation cleared',
-      action: { label: 'Undo', onClick: () => setMessages(previous) },
-    })
+    setMessages([])
+    setFailure(null)
+    toast({ tone: 'info', title: 'Conversation cleared', action: { label: 'Undo', onClick: () => setMessages(previous) } })
   }
-
-  const onlyGreeting = messages.length === 1
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--app-top)-var(--app-bottom))] w-full max-w-[860px] flex-col px-[var(--gutter)]">
+    <div className="absolute inset-x-0 bottom-[var(--app-bottom)] top-0 mx-auto flex w-full max-w-[820px] flex-col px-[var(--gutter)]">
+      <title>Chat · Sumud AI</title>
       <header className="flex items-end justify-between gap-4 pb-4 pt-8 lg:pt-12">
         <div>
           <h1 className="t-display text-[clamp(1.875rem,1.5rem+1.2vw,2.5rem)]">Chat</h1>
-          <p className="mt-1 text-[15px] text-fg-2">Answers come from your documents and name their source.</p>
+          <p className="mt-2 text-[15.5px] text-fg-2">Ask about your own experience. Answers come from your documents.</p>
         </div>
-        {!onlyGreeting && (
-          <Button variant="ghost" size="sm" onClick={clearHistory} disabled={loading}>
-            <RotateCcw aria-hidden="true" /> Clear
-          </Button>
+        {messages.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={clear} disabled={streaming}><RotateCcw aria-hidden="true" /> Clear</Button>
         )}
       </header>
 
-      {/* Conversation */}
       <div
         ref={listRef}
         role="log"
         aria-label="Conversation"
-        aria-busy={loading}
-        className="-mx-2 flex-1 overflow-y-auto overscroll-contain px-2 py-4"
+        aria-busy={streaming}
+        tabIndex={0}
+        onScroll={e => {
+          const el = e.currentTarget
+          following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+        }}
+        className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-4"
       >
-        <ol className="flex flex-col gap-4">
-          {messages.map((msg, index) => {
+        {!messages.length && (
+          <ul className="flex min-h-full flex-col justify-end gap-2">
+            {SUGGESTIONS.map(s => (
+              <li key={s}>
+                <button type="button" onClick={() => ask(s, [])} className="job-card !w-auto !px-4 !py-3 text-[15px] text-fg">{s}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ol className="flex flex-col gap-5">
+          {messages.map((msg, i) => {
             const mine = msg.role === 'user'
-            const streaming = loading && index === messages.length - 1 && !mine
+            const live = streaming && i === messages.length - 1
             return (
-              <li key={index} className={`flex ${mine ? 'justify-end' : 'justify-start'} ${index >= historyLength ? 'msg-new' : ''}`}>
-                <div
-                  className={`max-w-[85%] whitespace-pre-wrap rounded-[18px] px-4 py-2.5 text-[15px] leading-relaxed sm:max-w-[75%] ${
-                    mine ? 'rounded-br-md bg-fg text-bg' : 'rounded-bl-md bg-sunken text-fg'
-                  }`}
-                >
+              <li key={i} className={`flex ${mine ? 'justify-end' : ''} ${i >= historyLength ? 'msg-new' : ''}`}>
+                <div className={`whitespace-pre-wrap break-words text-[15.5px] leading-relaxed ${mine ? 'max-w-[85%] rounded-[18px] rounded-br-md bg-accent px-4 py-2.5 text-on-accent sm:max-w-[75%]' : 'max-w-[68ch] text-fg'}`}>
                   <span className="sr-only">{mine ? 'You: ' : 'Sumud: '}</span>
-                  {msg.content || (streaming ? <TypingDots /> : null)}
-                  {streaming && msg.content && <span className="caret ml-0.5 inline-block h-[1em] w-[2px] translate-y-[3px] bg-fg" aria-hidden="true" />}
+                  {msg.content}
+                  {live && !msg.content && (
+                    <span className="inline-flex items-center gap-1 py-1" role="status" aria-label="Looking through your documents">
+                      {[0, 1, 2].map(dot => <span key={dot} className="typing-dot h-1.5 w-1.5 rounded-full bg-fg-3" />)}
+                    </span>
+                  )}
                 </div>
               </li>
             )
           })}
         </ol>
-
-        {onlyGreeting && (
-          <div className="mt-8">
-            <p className="t-label mb-3">Try asking</p>
-            <ul className="flex flex-col items-start gap-2">
-              {SUGGESTIONS.map(s => (
-                <li key={s}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInput(s)
-                      inputRef.current?.focus()
-                    }}
-                    className="rounded-full px-4 py-2 text-left text-[14.5px] text-fg-2 shadow-[inset_0_0_0_1px_var(--hairline-strong)] transition-colors hover:bg-sunken hover:text-fg"
-                  >
-                    {s}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {failure && (
+          <ErrorNotice
+            className="mt-5"
+            error={failure.error}
+            title="The answer didn’t come through"
+            onRetry={() => ask(failure.text, failure.earlier)}
+          />
         )}
       </div>
 
-      {/* Composer */}
-      <form
-        onSubmit={e => {
-          e.preventDefault()
-          handleSend()
-        }}
-        className="pb-4 pt-2 lg:pb-8"
-      >
-        <div className="flex items-end gap-2 rounded-[20px] bg-surface p-2 pl-4 shadow-[inset_0_0_0_1px_var(--hairline-strong),var(--elev-sm)] focus-within:shadow-[inset_0_0_0_1.5px_var(--fg),var(--elev-sm)]">
+      <form onSubmit={e => { e.preventDefault(); send() }} className="pb-4 pt-2 lg:pb-8">
+        <div className="flex items-end gap-2 rounded-[20px] bg-surface p-2 pl-4 shadow-[inset_0_0_0_1px_var(--hairline-strong),var(--elev-sm)] focus-within:shadow-[inset_0_0_0_1.5px_var(--accent),var(--elev-sm)]">
           <label htmlFor={`${id}-input`} className="sr-only">Message</label>
           <textarea
             id={`${id}-input`}
             ref={inputRef}
             rows={1}
-            className="max-h-[168px] flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-relaxed text-fg outline-none placeholder:text-fg-3"
-            placeholder="Ask about your experience, a role, an interview…"
+            maxLength={MAX_LENGTH}
+            className="max-h-[168px] flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-relaxed text-fg placeholder:text-fg-3 focus-visible:outline-none"
+            placeholder="Ask about your experience, a role, an interview"
             value={input}
             onChange={e => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            aria-describedby={`${id}-hint`}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                send()
+              }
+            }}
           />
           <button
-            type="submit"
-            disabled={loading || !input.trim()}
-            aria-label="Send message"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fg text-bg transition-[opacity,transform] duration-150 ease-[var(--ease-out)] active:scale-95 disabled:opacity-30"
+            type={streaming ? 'button' : 'submit'}
+            onClick={streaming ? () => request.current?.abort() : undefined}
+            disabled={!streaming && !input.trim()}
+            aria-label={streaming ? 'Stop answering' : 'Send message'}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-[opacity,transform] duration-150 ease-[var(--ease-out)] active:scale-95 disabled:opacity-35"
           >
-            <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />
+            {streaming ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <ArrowUp size={18} strokeWidth={2.5} aria-hidden="true" />}
           </button>
         </div>
-        <p id={`${id}-hint`} className="mt-2 hidden text-center text-[12.5px] text-fg-3 sm:block">
-          Enter to send · Shift + Enter for a new line
-        </p>
+        <p className="mt-2 hidden text-center text-[13px] text-fg-3 sm:block">Enter to send, Shift and Enter for a new line. The AI can be wrong, so check what matters.</p>
       </form>
     </div>
   )

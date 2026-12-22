@@ -1,7 +1,8 @@
 /** Standard page frame inside /app: title, one-line description, optional actions on the right. */
-export default function AppPage({ title, description, actions, width = 'max-w-[1080px]', className = '', children }) {
+export default function AppPage({ title, tabTitle = title, description, actions, width = 'max-w-[1120px]', className = '', children }) {
   return (
     <div className={`mx-auto w-full ${width} px-[var(--gutter)] py-8 lg:py-12 ${className}`}>
+      <title>{`${tabTitle} · Sumud AI`}</title>
       <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:mb-10">
         <div>
           <h1 className="t-display text-[clamp(1.875rem,1.5rem+1.2vw,2.5rem)]">{title}</h1>

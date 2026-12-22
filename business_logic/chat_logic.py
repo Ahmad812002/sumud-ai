@@ -1,13 +1,24 @@
+from typing import Iterator
 from config.prompts import chat_prompt
 from clients.embedding_client import embed_texts
-from config.settings import CHAT_THRESHOLD, DEFAULT_N_RESULTS
+from config.settings import CHAT_THRESHOLD, DEFAULT_N_RESULTS, MAX_HISTORY_TURNS, MAX_TURN_CHARS
 from business_logic.embeddings_logic import find_relevant_chunks
 from clients.llm import llm_chat_stream
 
-def process_chat_stream(message, user_id):
-    embedded_vector = embed_texts([message], "query")[0]
-    vector_embedding_result = find_relevant_chunks(user_id, embedded_vector, DEFAULT_N_RESULTS, CHAT_THRESHOLD)
 
-    prompt = chat_prompt(vector_embedding_result, message)
-    yield from llm_chat_stream(prompt, message)
-    
+def _build_prompt(message: str, user_id: str) -> dict:
+    # find the parts of this user's documents that relate to this message
+    embedded_vector = embed_texts([message], "query")[0]
+    chunks = find_relevant_chunks(user_id, embedded_vector, DEFAULT_N_RESULTS, CHAT_THRESHOLD)
+    return chat_prompt(chunks, message)
+
+
+def process_chat_stream(message: str, user_id: str, history: list[dict] | None = None) -> Iterator[str]:
+    """Not a generator itself: search and opening the stream run now, so their errors
+    are raised to the caller. Only reading the text is left for later."""
+    recent = [
+        {"role": turn["role"], "content": turn["content"][:MAX_TURN_CHARS]}
+        for turn in (history or [])[-MAX_HISTORY_TURNS:]
+        if turn["content"].strip()
+    ]
+    return llm_chat_stream(_build_prompt(message, user_id), message, recent)

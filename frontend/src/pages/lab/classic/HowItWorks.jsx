@@ -1,6 +1,6 @@
 import { FileText, Check } from 'lucide-react'
-import Reveal from '../../ui/Reveal'
-import { Section } from '../../ui/Layout'
+import Reveal from '../../../components/ui/Reveal'
+import { Section } from '../../../components/ui/Layout'
 
 /* Each step gets a small object that shows the step instead of an icon.
    On hover (mouse only) the object does the thing the step describes. */
@@ -39,7 +39,7 @@ function LearnObject() {
             className={`step-obj h-6 w-6 rounded-md ${
               lit.has(i)
                 ? 'bg-hairline group-hover:scale-110 group-hover:bg-brand-green'
-                : 'bg-[rgb(12_12_13/0.06)]'
+                : 'bg-hairline'
             }`}
             style={{ transitionDelay: lit.has(i) ? `${i * 18}ms` : undefined }}
           />
@@ -58,7 +58,7 @@ function ApplyObject() {
           <span className="chip chip-green h-6 text-[12px]">Strong fit</span>
         </div>
         <div className="mt-3 flex items-center gap-2 text-[12.5px] text-fg-2">
-          <span className="grid h-4 w-4 place-items-center rounded-full bg-brand-green text-white">
+          <span className="grid h-4 w-4 place-items-center rounded-full bg-brand-green text-bg">
             <Check size={10} strokeWidth={3} aria-hidden="true" />
           </span>
           Cover letter ready
@@ -94,7 +94,7 @@ export default function HowItWorks() {
       title="Three steps. Then it keeps up with you."
       intro="No prompts to write and no profile forms. Sumud works from the documents you already have."
     >
-      <ol className="grid gap-5 md:grid-cols-3 md:gap-6">
+      <ol className="grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
         {steps.map(({ title, body, Visual }, index) => (
           <Reveal as="li" key={title} delay={index * 60} className="group">
             <div className="card-sunken h-[220px] overflow-hidden">

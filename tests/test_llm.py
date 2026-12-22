@@ -1,6 +1,6 @@
 import httpx, openai, pytest, exceptions
 from types import SimpleNamespace
-from clients import llm
+from clients import llm, open_ai_client
 
 REQ = httpx.Request("POST", "https://example.test")
 
@@ -71,3 +71,73 @@ def test_stream_without_text_raises_and_closes():
         list(gen)                                                   # the reading happens here
 
     assert stream.closed
+
+
+# 4. What we send, and when a failure surfaces
+PROMPT = {"role": "system", "content": "context"}
+
+def test_messages_are_one_flat_list_in_order(monkeypatch):
+    sent = {}
+
+    def create(**kwargs):
+        sent.update(kwargs)
+        return FakeStream(chunk("hi"))
+    use_client(monkeypatch, create)
+    history = [{"role": "user", "content": "before"}, {"role": "assistant", "content": "answer"}]
+
+    list(llm.llm_chat_stream(PROMPT, "now", history))
+
+    assert sent["messages"] == [PROMPT, *history, {"role": "user", "content": "now"}]
+
+
+def test_one_conversation_never_leaks_into_the_next(monkeypatch):
+    sent = []
+
+    def create(**kwargs):
+        sent.append(kwargs["messages"])
+        return FakeStream(chunk("hi"))
+    use_client(monkeypatch, create)
+
+    list(llm.llm_chat_stream(PROMPT, "secret of user A"))
+    list(llm.llm_chat_stream(PROMPT, "question of user B"))
+
+    assert sent[1] == [PROMPT, {"role": "user", "content": "question of user B"}]
+
+
+def test_provider_failure_is_raised_before_the_first_chunk(monkeypatch):
+    def create(**kwargs):
+        raise openai.APITimeoutError(request=REQ)
+    use_client(monkeypatch, create)
+
+    with pytest.raises(exceptions.LLMTimeoutError):
+        llm.llm_chat_stream(PROMPT, "hi")       # note: not iterated
+
+
+def test_failure_while_reading_is_translated_and_closes():
+    stream = FakeStream(chunk("Hel"), status_error(openai.RateLimitError, 429))
+    gen = llm._read_stream("chat_streamer", stream)
+
+    assert next(gen) == "Hel"
+    with pytest.raises(exceptions.LLMUnavailableError):
+        next(gen)
+    assert stream.closed
+
+
+def test_a_slow_provider_is_asked_once(monkeypatch):
+    # three tries of 60 s would outlast the browser, which gives up after 120 s
+    calls = []
+
+    def too_slow(request):
+        calls.append(request)
+        raise httpx.ReadTimeout("too slow", request=request)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    open_ai_client.initialize_client.cache_clear()
+    real = open_ai_client.initialize_client()
+    open_ai_client.initialize_client.cache_clear()
+    client = real.with_options(http_client=httpx.Client(transport=httpx.MockTransport(too_slow)))
+    monkeypatch.setattr(llm, "initialize_client", lambda: client)
+
+    with pytest.raises(exceptions.LLMTimeoutError):
+        llm.llm_scorer({"role": "system", "content": "score"}, "a job")
+
+    assert len(calls) == 1

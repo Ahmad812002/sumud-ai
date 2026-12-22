@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { Check, FileText, Minus, Quote } from 'lucide-react'
-import Reveal from '../../ui/Reveal'
-import { Section } from '../../ui/Layout'
+import Reveal from '../../../components/ui/Reveal'
+import { Section } from '../../../components/ui/Layout'
 import { useInView } from '../../../lib/motion'
 
 /* Every tile shows a small, true piece of the product instead of an icon.
@@ -49,7 +49,7 @@ function ScorerVisual({ active }) {
             {bands.map(band => (
               <div
                 key={band.label}
-                className={`h-full rounded-full ${score >= band.from && score < band.to ? 'bg-brand-green' : 'bg-[rgb(12_12_13/0.08)]'}`}
+                className={`h-full rounded-full ${score >= band.from && score < band.to ? 'bg-brand-green' : 'bg-hairline'}`}
                 style={{ flexGrow: band.to - band.from }}
               />
             ))}
@@ -65,7 +65,7 @@ function ScorerVisual({ active }) {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <p className="t-label mb-2.5">Matches</p>
             <ul className="space-y-2 text-[14px] text-fg-2">
@@ -124,7 +124,7 @@ function LetterVisual({ active }) {
 function ChatVisual({ active }) {
   return (
     <div className="h-full space-y-2.5 px-7 pb-7 md:px-8 md:pb-8" data-inview={active}>
-      <div className="stagger-item ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-fg px-4 py-2.5 text-[14px] text-white" style={{ '--d': '200ms' }}>
+      <div className="stagger-item ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-fg px-4 py-2.5 text-[14px] text-bg" style={{ '--d': '200ms' }}>
         Which project shows I can lead?
       </div>
       <div className="stagger-item max-w-[92%] rounded-2xl rounded-bl-md bg-sunken px-4 py-3 text-[14px] leading-relaxed text-fg-2" style={{ '--d': '700ms' }}>
@@ -178,7 +178,7 @@ export default function Features() {
       intro="One upload powers scoring, writing and answers. The more you add, the sharper it gets."
       className="bg-sunken"
     >
-      <div ref={gridRef} className="grid gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-6">
+      <div ref={gridRef} className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-6">
         <Tile
           className="md:col-span-2 lg:col-span-4 lg:row-span-2"
           title="An honest fit score, not a pep talk"

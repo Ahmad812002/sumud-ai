@@ -77,7 +77,7 @@ const sections = [
     title: 'Third-party services',
     body: (
       <p>
-        Sumud depends on outside providers for accounts, storage, search and AI writing. They are listed on our{' '}
+        Sumud depends on outside providers for accounts, email, storage, search and AI writing. They are listed on our{' '}
         <Link to="/privacy#who-else-processes-your-data">Privacy page</Link>. If one of them is unavailable, parts of
         Sumud may stop working until it is back.
       </p>
@@ -124,7 +124,6 @@ export default function Terms() {
       <title>Terms of use · Sumud AI</title>
       <meta name="description" content="The terms for using Sumud: your content, AI-generated results, and acceptable use." />
       <LegalPage
-        label="Terms"
         title="Terms of use."
         intro="The rules for using Sumud, written to be read. Your content stays yours, and AI results are always yours to check."
         summary={summary}

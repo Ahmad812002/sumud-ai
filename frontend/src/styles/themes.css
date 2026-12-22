@@ -1,0 +1,183 @@
+/*
+ * Six themes. Each block sets the same tokens, so a component never needs to
+ * know which one is active. Text tokens are checked for AA (4.5:1) on both
+ * --bg and --surface; see docs/design/004.
+ *
+ *   --accent        the one colour that means "act here"
+ *   --band          full-width contrast sections on the site
+ *   --leaf-*, --stem, --olive   the olive tree (components/olive)
+ */
+
+:root,
+[data-theme="grove"] {
+  --bg: #eef1e8;
+  --surface: #ffffff;
+  --surface-sunken: #e3e8da;
+  --fg: #1c2318;
+  --fg-2: #465040;
+  --fg-3: #5d6856;
+  --hairline: rgb(28 35 24 / 0.1);
+  --hairline-strong: rgb(28 35 24 / 0.2);
+  --accent: #3d5229;
+  --on-accent: #ffffff;
+  --accent-soft: #dde6cd;
+  --brand-red: #b3152f;
+  --brand-green: #3a6b22;
+  --brand-green-soft: #e0ebd2;
+  --brand-red-soft: #f8e4e4;
+  --band: #26301f;
+  --on-band: #f3f6ec;
+  --leaf-1: #5d7340;
+  --leaf-2: #8aa06a;
+  --leaf-3: #b9c7a3;
+  --stem: #6f6650;
+  --olive: #4a2a45;
+  --shade: 28 35 24;
+  color-scheme: light;
+}
+
+[data-theme="paper"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-sunken: #f6f6f4;
+  --fg: #0c0c0d;
+  --fg-2: #4b4b52;
+  --fg-3: #6e6e76;
+  --hairline: rgb(12 12 13 / 0.08);
+  --hairline-strong: rgb(12 12 13 / 0.16);
+  --accent: #0c0c0d;
+  --on-accent: #ffffff;
+  --accent-soft: #ececea;
+  --brand-red: #c8102e;
+  --brand-green: #007a3d;
+  --brand-green-soft: #e8f4ed;
+  --brand-red-soft: #fcebee;
+  --band: #0c0c0d;
+  --on-band: #ffffff;
+  --leaf-1: #2a2a2c;
+  --leaf-2: #77777d;
+  --leaf-3: #c3c3c6;
+  --stem: #4b4b52;
+  --olive: #c8102e;
+  --shade: 12 12 13;
+}
+
+[data-theme="jaffa"] {
+  --bg: #fff4e6;
+  --surface: #ffffff;
+  --surface-sunken: #fde6cb;
+  --fg: #2b1a0c;
+  --fg-2: #5f4630;
+  --fg-3: #785a3f;
+  --hairline: rgb(43 26 12 / 0.1);
+  --hairline-strong: rgb(43 26 12 / 0.2);
+  --accent: #b8420a;
+  --on-accent: #ffffff;
+  --accent-soft: #fddcbc;
+  --brand-red: #b3152f;
+  --brand-green: #2f6b3c;
+  --brand-green-soft: #e1efe0;
+  --brand-red-soft: #fbe3e1;
+  --band: #7a2b06;
+  --on-band: #fff4e6;
+  --leaf-1: #2f6b3c;
+  --leaf-2: #5f9160;
+  --leaf-3: #a9c6a0;
+  --stem: #7c5a3a;
+  --olive: #ee7a1b;
+  --shade: 80 40 10;
+}
+
+[data-theme="night"] {
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface-sunken: #202024;
+  --fg: #f2f2f0;
+  --fg-2: #b6b6bc;
+  --fg-3: #93939b;
+  --hairline: rgb(255 255 255 / 0.09);
+  --hairline-strong: rgb(255 255 255 / 0.18);
+  --accent: #f2f2f0;
+  --on-accent: #0e0e10;
+  --accent-soft: #2a2a2f;
+  --brand-red: #ff7d8c;
+  --brand-green: #4cc98a;
+  --brand-green-soft: rgb(63 191 127 / 0.15);
+  --brand-red-soft: rgb(255 107 125 / 0.15);
+  --band: #1b1b1f;
+  --on-band: #f2f2f0;
+  --leaf-1: #6f8f63;
+  --leaf-2: #4d6646;
+  --leaf-3: #35452f;
+  --stem: #6b6658;
+  --olive: #b58bd0;
+  --shade: 0 0 0;
+  color-scheme: dark;
+}
+
+[data-theme="hebron"] {
+  --bg: #0a1830;
+  --surface: #112343;
+  --surface-sunken: #182d52;
+  --fg: #e8f0fb;
+  --fg-2: #b4c5de;
+  --fg-3: #93a8c8;
+  --hairline: rgb(150 190 240 / 0.14);
+  --hairline-strong: rgb(150 190 240 / 0.28);
+  --accent: #62c7dc;
+  --on-accent: #06222c;
+  --accent-soft: #17405c;
+  --brand-red: #ff8f93;
+  --brand-green: #66d6a6;
+  --brand-green-soft: rgb(102 214 166 / 0.15);
+  --brand-red-soft: rgb(255 143 147 / 0.15);
+  --band: #123a63;
+  --on-band: #eef6ff;
+  --leaf-1: #4db3cb;
+  --leaf-2: #2f7fa8;
+  --leaf-3: #20547d;
+  --stem: #6e86a8;
+  --olive: #f0b24a;
+  --shade: 2 8 20;
+  color-scheme: dark;
+}
+
+[data-theme="tatreez"] {
+  --bg: #170d10;
+  --surface: #231418;
+  --surface-sunken: #301b21;
+  --fg: #f8ecec;
+  --fg-2: #d3bcbf;
+  --fg-3: #b1969b;
+  --hairline: rgb(255 210 215 / 0.12);
+  --hairline-strong: rgb(255 210 215 / 0.24);
+  --accent: #ff7482;
+  --on-accent: #2a060c;
+  --accent-soft: #4a1b25;
+  --brand-red: #ff8c98;
+  --brand-green: #7fcf9a;
+  --brand-green-soft: rgb(127 207 154 / 0.14);
+  --brand-red-soft: rgb(255 116 130 / 0.16);
+  --band: #6d1424;
+  --on-band: #fff1f1;
+  --leaf-1: #d8394c;
+  --leaf-2: #96283a;
+  --leaf-3: #5c1e2a;
+  --stem: #8e6a62;
+  --olive: #e8b65a;
+  --shade: 8 2 4;
+  color-scheme: dark;
+}
+
+/* Depth follows the theme: the shadow is tinted with --shade, and dark themes need more of it. */
+:root {
+  --lift: 1;
+  --elev-xs: 0 1px 2px rgb(var(--shade) / calc(0.06 * var(--lift)));
+  --elev-sm: 0 1px 2px rgb(var(--shade) / calc(0.05 * var(--lift))), 0 4px 12px -4px rgb(var(--shade) / calc(0.09 * var(--lift)));
+  --elev-md: 0 1px 2px rgb(var(--shade) / calc(0.05 * var(--lift))), 0 12px 32px -12px rgb(var(--shade) / calc(0.16 * var(--lift)));
+  --elev-lg: 0 2px 4px rgb(var(--shade) / calc(0.05 * var(--lift))), 0 24px 56px -20px rgb(var(--shade) / calc(0.26 * var(--lift)));
+}
+:root:is([data-theme="night"], [data-theme="hebron"], [data-theme="tatreez"]) { --lift: 4; }
+
+/* Theme changes cross-fade (ThemeProvider uses a view transition). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }

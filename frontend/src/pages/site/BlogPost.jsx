@@ -86,7 +86,7 @@ export default function BlogPost() {
           <h1 className="t-display mt-4 text-[clamp(2.25rem,1.5rem+3.2vw,4rem)]">{post.title}</h1>
           <p className="t-lead mx-auto mt-5 max-w-[36rem]">{post.excerpt}</p>
           <div className="mt-8 flex items-center justify-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-fg text-[14px] font-semibold text-white" aria-hidden="true">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-fg text-[14px] font-semibold text-bg" aria-hidden="true">
               {post.author.replace(/^The\s+/i, '').charAt(0)}
             </span>
             <div className="text-left">
@@ -96,11 +96,11 @@ export default function BlogPost() {
           </div>
         </div>
 
-        <PostCover category={post.category} className="mx-auto mt-12 aspect-[16/9] max-w-[1040px] md:aspect-[21/9]" />
+        <PostCover category={post.category} featured={post.featured} className="mx-auto mt-12 aspect-[16/9] max-w-[1040px] md:aspect-[21/9]" />
       </Container>
 
       <Container className="py-16 md:py-20">
-        <div className="mx-auto grid max-w-[1040px] gap-12 lg:grid-cols-[200px_1fr]">
+        <div className="mx-auto grid grid-cols-1 max-w-[1040px] gap-12 lg:grid-cols-[200px_1fr]">
           {post.headings.length > 1 && (
             <TableOfContents headings={post.headings} className="hidden lg:block" />
           )}
@@ -122,11 +122,11 @@ export default function BlogPost() {
               <p className="t-display t-h3">See your own fit score.</p>
               <p className="mt-1.5 text-[15px] text-fg-2">Upload your CV once, then paste any job post.</p>
             </div>
-            <Button to="/app/settings" arrow>Start with your CV</Button>
+            <Button to="/signup" arrow>Start with your CV</Button>
           </div>
 
           {(newer || older) && (
-            <nav aria-label="More posts" className="mt-10 grid gap-4 sm:grid-cols-2">
+            <nav aria-label="More posts" className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {older ? (
                 <Link to={`/blog/${older.slug}`} className="card group flex flex-col gap-1 p-6 no-underline">
                   <span className="flex items-center gap-1.5 text-[13px] text-fg-3"><ArrowLeft size={14} aria-hidden="true" /> Previous</span>
@@ -148,7 +148,7 @@ export default function BlogPost() {
         <section className="border-t border-hairline py-20 md:py-24">
           <Container>
             <h2 className="t-display t-h3 mb-10">Keep reading</h2>
-            <ul className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
               {related.map(p => (
                 <li key={p.slug}>
                   <PostCard post={p} />

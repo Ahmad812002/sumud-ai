@@ -3,10 +3,12 @@ import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import Wordmark from '../ui/Wordmark'
 import Button from '../ui/Button'
+import ThemeMenu from '../ui/ThemeMenu'
+import { useSession } from '../../auth/useSession'
 import { Container } from '../ui/Layout'
 
 const siteLinks = [
-  { label: 'Product', to: '/#features' },
+  { label: 'Try it', to: '/#try' },
   { label: 'How it works', to: '/#how-it-works' },
   { label: 'Blog', to: '/blog' },
   { label: 'About', to: '/about' },
@@ -16,6 +18,7 @@ const siteLinks = [
 const linkFor = to => (to.includes('#') ? Link : NavLink)
 
 export default function SiteNav() {
+  const session = useSession()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef(null)
@@ -57,9 +60,15 @@ export default function SiteNav() {
         </nav>
 
         <div className="col-start-3 flex items-center gap-2 justify-self-end">
-          <Button to="/app" size="sm" className="hidden sm:inline-flex">
-            Open app
-          </Button>
+          <ThemeMenu />
+          {session && !session.demo ? (
+            <Button to="/app" size="sm" className="hidden sm:inline-flex">Open Sumud</Button>
+          ) : (
+            <>
+              <Link to="/signin" className="nav-link-site hidden sm:inline-flex">Sign in</Link>
+              <Button to="/signup" size="sm" className="hidden sm:inline-flex">Create account</Button>
+            </>
+          )}
           <button
             ref={menuButtonRef}
             type="button"
@@ -92,9 +101,16 @@ export default function SiteNav() {
               )
             })}
           </ul>
-          <Button to="/app" size="lg" className="mt-6 w-full" onClick={() => setMenuOpen(false)}>
-            Open app
-          </Button>
+          <div className="mt-6 grid gap-3">
+            {session && !session.demo ? (
+              <Button to="/app" size="lg" onClick={() => setMenuOpen(false)}>Open Sumud</Button>
+            ) : (
+              <>
+                <Button to="/signup" size="lg" onClick={() => setMenuOpen(false)}>Create account</Button>
+                <Button to="/signin" size="lg" variant="secondary" onClick={() => setMenuOpen(false)}>Sign in</Button>
+              </>
+            )}
+          </div>
         </nav>
       )}
     </header>

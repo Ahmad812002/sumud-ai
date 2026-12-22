@@ -11,7 +11,7 @@ const faqs = [
   },
   {
     q: 'What can I upload?',
-    a: 'PDF, Word (.docx), plain text and Markdown files. CVs, old cover letters, project write-ups and certificates all help. If you upload the same file twice, it is only stored once.',
+    a: 'PDF, Word (.docx), plain text and Markdown files. CVs, old cover letters, project write-ups and certificates all help. If you upload a file you already have, Sumud tells you and doesn’t store it twice.',
   },
   {
     q: 'How is the fit score calculated?',
@@ -23,17 +23,17 @@ const faqs = [
   },
   {
     q: 'Does it work for jobs in German?',
-    a: 'Yes. When the job post is in German, Sumud writes the letter to German standards.',
+    a: 'Yes. When the post is in German, Sumud writes the letter in German and follows the conventions of a German application. As with any draft, read it through before you send it.',
   },
   {
     q: 'Where do my documents go?',
-    a: 'Your documents are split into small pieces and stored in a vector database. To answer a request, Sumud sends the relevant pieces to Nomic (for search) and Google Gemini (for writing). Because the code is open source, you can check every step, or self-host it.',
+    a: 'Sumud reads the text, splits it into small pieces and keeps those in your account in a Supabase database. The original file is not kept. Google Gemini makes the pieces searchable, then reads the few that matter for each score, letter or answer. A search only looks through your own documents, and deleting a document deletes its pieces.',
   },
 ]
 
 export default function Faq() {
   return (
-    <Section id="faq" align="center" label="FAQ" title="Questions, answered plainly." className="border-t border-hairline">
+    <Section id="faq" align="center" title="Good questions" className="border-t border-hairline">
       <div className="mx-auto max-w-[760px] md:-mt-4">
         {faqs.map(({ q, a }) => (
           <details key={q} className="faq-item group border-b border-hairline">
