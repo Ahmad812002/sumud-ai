@@ -2,8 +2,8 @@
 import jsPDF from 'jspdf'
 
 
-
-export function generateCoverLetterPDF(coverLetter, jobDescription){
+// here the coverletter should be applied with the new keys (profile_chunks, job_description, gaps, fit_category, matching_points, soft_skills, reasoning)
+export function generateCoverLetterPDF(coverLetter){
     const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',

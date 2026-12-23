@@ -61,10 +61,10 @@ def llm_cover_letter(prompt, job_description) -> str:
     return _call_llm(
         "cover_letter",
         messages=[prompt, {"role": "user",
-                           "content": f"Please evaluate this job description for building the coverletter: {job_description}"}],
+                           "content":  f"Job post:\n{job_description}"}],
         max_tokens=4096,
         response_format={"type": "json_object"},
-        reasoning_effort="high",
+        reasoning_effort="medium",
         temperature=1,
     )
 

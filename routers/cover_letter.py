@@ -12,15 +12,17 @@ class CoverLetterRequest(BaseModel):
     matching_points: list[str] = []
     soft_skills: list[str] = []
     reasoning: str = ""
+    gaps: list[str] = []
     
 
 @router.post("/cover_letter", dependencies=[Depends(get_current_user)])
 def generate_cover_letter(request: CoverLetterRequest): 
     return run_cover_letter(
-            request.profile_chunks,
-            request.job_description,
-            request.fit_category,
-            request.matching_points,
-            request.soft_skills,
-            request.reasoning
+            profile_chunks=request.profile_chunks,
+            job_description=request.job_description,
+            gaps=request.gaps,
+            fit_category=request.fit_category,
+            matching_points=request.matching_points,
+            soft_skills=request.soft_skills,
+            reasoning=request.reasoning
         )
