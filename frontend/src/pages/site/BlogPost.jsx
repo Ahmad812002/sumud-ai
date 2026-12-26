@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Link2 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { Container } from '../../components/ui/Layout'
 import PostCover from '../../components/site/blog/PostCover'
@@ -45,6 +45,31 @@ function ReadingProgress({ targetRef }) {
   )
 }
 
+function CopyLink() {
+  const [state, setState] = useState('idle') // idle | copied | failed
+  useEffect(() => {
+    if (state === 'idle') return
+    const timer = setTimeout(() => setState('idle'), 2500)
+    return () => clearTimeout(timer)
+  }, [state])
+  const copy = () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => setState('copied'), () => setState('failed'))
+  return (
+    <button type="button" onClick={copy} className="btn btn-secondary btn-sm">
+      <span className="inline-flex items-center gap-2">
+        {state === 'copied' ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+        <span aria-live="polite">{state === 'copied' ? 'Link copied' : state === 'failed' ? 'Copy it from the address bar' : 'Copy link'}</span>
+      </span>
+    </button>
+  )
+}
+
+/** What the reader can do next, matched to what they just read about. */
+const NEXT_STEPS = {
+  'Cover letters': ['Write your next letter from what you’ve done.', 'Add your CV, paste a job post, and edit the draft until it sounds like you.', 'Write a letter'],
+  'Job search': ['See which jobs are worth your evening.', 'Add your CV once, then paste any post you’re thinking about.', 'Score a job'],
+  'Inside Sumud': ['See your own fit score.', 'Add your CV once, then paste any job post.', 'Start with your CV'],
+}
+
 export default function BlogPost() {
   const { slug } = useParams()
   const post = getPost(slug)
@@ -57,6 +82,7 @@ export default function BlogPost() {
 
   const related = getRelatedPosts(post)
   const { newer, older } = getAdjacentPosts(post)
+  const [nextTitle, nextBody, nextAction] = NEXT_STEPS[post.category] ?? NEXT_STEPS['Inside Sumud']
 
   // Internal links inside Markdown (e.g. /app) should use the router, not reload the page.
   const onArticleClick = e => {
@@ -94,9 +120,10 @@ export default function BlogPost() {
               <PostMeta post={post} />
             </div>
           </div>
+          <div className="mt-6 flex justify-center"><CopyLink key={post.slug} /></div>
         </div>
 
-        <PostCover category={post.category} featured={post.featured} className="mx-auto mt-12 aspect-[16/9] max-w-[1040px] md:aspect-[21/9]" />
+        <PostCover post={post} className="mx-auto mt-12 aspect-[16/9] max-w-[1040px] md:aspect-[21/9]" />
       </Container>
 
       <Container className="py-16 md:py-20">
@@ -105,12 +132,31 @@ export default function BlogPost() {
             <TableOfContents headings={post.headings} className="hidden lg:block" />
           )}
 
-          <article
-            ref={articleRef}
-            onClick={onArticleClick}
-            className={`prose-sumud ${post.headings.length > 1 ? '' : 'lg:col-span-2 lg:mx-auto'}`}
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
+          <div className={`min-w-0 max-w-[68ch] ${post.headings.length > 1 ? '' : 'lg:col-span-2 lg:mx-auto'}`}>
+            {post.points.length > 0 && (
+              <section aria-labelledby="in-short" className="card-sunken mb-10 p-6 md:p-7">
+                <h2 id="in-short" className="text-[15px] font-semibold text-fg">In short</h2>
+                <ul className="mt-3 space-y-2.5">
+                  {post.points.map(point => (
+                    <li key={point} className="flex gap-3 text-[16px] leading-snug text-fg-2">
+                      <Check size={17} className="mt-0.5 shrink-0 text-brand-green" aria-hidden="true" /> {point}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {post.headings.length > 1 && (
+              <details className="group mb-10 border-y border-hairline lg:hidden">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between py-3 text-[15px] font-semibold text-fg [&::-webkit-details-marker]:hidden">
+                  On this page <ChevronDown size={18} className="text-fg-3 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <ul className="pb-4">
+                  {post.headings.map(h => <li key={h.id}><a href={`#${h.id}`} className="block py-2 text-[15px] text-fg-2 no-underline hover:text-fg">{h.text}</a></li>)}
+                </ul>
+              </details>
+            )}
+            <article ref={articleRef} onClick={onArticleClick} className="prose-sumud" dangerouslySetInnerHTML={{ __html: html }} />
+          </div>
         </div>
       </Container>
 
@@ -119,10 +165,10 @@ export default function BlogPost() {
         <div className="mx-auto max-w-[1040px]">
           <div className="card-sunken flex flex-col items-start justify-between gap-6 p-8 md:flex-row md:items-center md:p-10">
             <div>
-              <p className="t-display t-h3">See your own fit score.</p>
-              <p className="mt-1.5 text-[15px] text-fg-2">Upload your CV once, then paste any job post.</p>
+              <p className="t-display t-h3">{nextTitle}</p>
+              <p className="mt-1.5 text-[15px] text-fg-2">{nextBody}</p>
             </div>
-            <Button to="/signup" arrow>Start with your CV</Button>
+            <Button to="/signup" arrow>{nextAction}</Button>
           </div>
 
           {(newer || older) && (

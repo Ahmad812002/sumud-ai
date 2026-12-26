@@ -3,6 +3,8 @@ title: Writing a cover letter that sounds like you
 date: 2026-12-01
 author: The Sumud team
 category: Cover letters
+cover: letter
+points: Answer what the team needs before you talk about yourself | One story with a result beats ten adjectives | Match the tone of the post | Three or four short paragraphs are enough
 excerpt: Most cover letters fail the same way, by saying nothing a hundred other people could not also say. A practical guide to writing one that only you could have written.
 ---
 
@@ -46,6 +48,6 @@ Three or four short paragraphs. Opening: why this role. Middle: your strongest p
 
 ## Where Sumud fits in
 
-Sumud does the slow parts for you. It finds which of your experiences match this specific job, identifies the gaps, and drafts a letter built from your own documents, not from a template.
+Sumud does the slow parts for you. It finds which of your experiences match this specific job and drafts a letter from your own documents. It shows you the gaps next to the score and leaves them out of the draft, so whether you mention one is up to you.
 
 Treat the draft as a strong first version, not a final one. Read it out loud, change anything that does not sound like you, and add the detail only you remember. The goal is not a letter written *by* AI. It is a letter that sounds like you on your best day, written in a fraction of the time.

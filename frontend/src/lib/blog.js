@@ -9,6 +9,8 @@
  *   category: Inside Sumud
  *   excerpt: One or two sentences for cards and search results.
  *   featured: true                      (optional)
+ *   cover: letter                       (optional, a scene from PostCover.jsx; defaults to one for the category)
+ *   points: First | Second | Third      (optional, the "In short" list at the top of the article)
  *   ---
  *
  * This module only parses metadata and headings, so the landing page can list
@@ -71,6 +73,8 @@ const posts = Object.entries(files)
       category: data.category || 'Inside Sumud',
       excerpt: data.excerpt || '',
       featured: data.featured === true,
+      cover: data.cover || null,
+      points: data.points ? data.points.split('|').map(point => point.trim()).filter(Boolean) : [],
       minutes: readingMinutes(body),
       headings: extractHeadings(body),
       body,
@@ -89,6 +93,21 @@ export function getPost(slug) {
 
 export function getFeaturedPost() {
   return posts.find(post => post.featured) ?? posts[0] ?? null
+}
+
+const fold = text => text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+
+/** Posts that contain every word of the query; a match in the title or excerpt ranks above one in the text. */
+export function searchPosts(list, query) {
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  if (!words.length) return list
+  const rank = post => {
+    const head = fold(`${post.title} ${post.excerpt} ${post.category}`)
+    if (words.every(word => head.includes(word))) return 0
+    const all = `${head} ${fold(post.body)}`
+    return words.every(word => all.includes(word)) ? 1 : 2
+  }
+  return list.map(post => [rank(post), post]).filter(([r]) => r < 2).sort(([a], [b]) => a - b).map(([, post]) => post)
 }
 
 /** Same category first, then most recent; never the post itself. */

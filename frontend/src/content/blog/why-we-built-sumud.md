@@ -2,6 +2,7 @@
 title: Why we built Sumud
 date: 2026-12-01
 author: The Sumud team
+cover: branch
 category: Inside Sumud
 excerpt: A job search in a new country, too few hours in the day, and a cover letter for every application. Here is where Sumud came from, and what the name means.
 featured: true

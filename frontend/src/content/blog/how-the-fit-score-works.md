@@ -3,6 +3,8 @@ title: How the fit score works
 date: 2026-12-01
 author: The Sumud team
 category: Inside Sumud
+cover: score
+points: Your documents are split into small pieces and searched by meaning | At most eight pieces are used for a score | A skill counts only if it is written in your documents | Better documents give you a better score, not better wording
 excerpt: What happens between pasting a job post and seeing a number. Retrieval, a fixed rubric, and one strict rule about which skills count.
 ---
 
@@ -12,9 +14,9 @@ When you paste a job post into Sumud, you get a number between 0 and 100, a list
 
 When you upload a document, Sumud reads its text and splits it into pieces of about 500 characters. Neighbouring pieces overlap by 50 characters, so a sentence that falls on a boundary is never cut in half and lost.
 
-Each piece is turned into an *embedding*: a list of numbers that captures its meaning. Pieces about similar things end up close together, even when they use different words. Sumud uses the Nomic `nomic-embed-text-v1.5` model for this.
+Each piece is turned into an *embedding*: a list of numbers that captures its meaning. Pieces about similar things end up close together, even when they use different words. Sumud uses Google's Gemini Embedding 2 model for this.
 
-If you upload the exact same file twice, Sumud recognises it and stores it only once.
+If you add the same file twice, Sumud recognises it and tells you. Your pieces belong to your account, and a search only ever looks through your own.
 
 ## Step 2: The job post looks for its matches
 

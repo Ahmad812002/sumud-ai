@@ -525,8 +525,8 @@ html { scrollbar-gutter: stable; scroll-behavior: smooth; scroll-padding-top: ca
     padding: 4px 0 4px 1.25em;
     border-left: 2px solid var(--brand-green);
     color: var(--fg);
-    font-style: italic;
   }
+  .prose-sumud blockquote > * + * { margin-top: 0.8em; }
   .prose-sumud code {
     padding: 0.15em 0.4em;
     border-radius: 6px;
@@ -535,8 +535,10 @@ html { scrollbar-gutter: stable; scroll-behavior: smooth; scroll-padding-top: ca
     font-size: 0.88em;
   }
   .prose-sumud hr { border: 0; border-top: 1px solid var(--hairline); margin: 2.5em 0; }
+  .prose-sumud .table-scroll { overflow-x: auto; }
   .prose-sumud table {
     width: 100%;
+    min-width: 460px;
     border-collapse: collapse;
     font-size: 0.95rem;
     font-variant-numeric: tabular-nums;
