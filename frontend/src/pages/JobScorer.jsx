@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BookmarkCheck, BookmarkPlus, PenLine, X } from 'lucide-react'
 import { scoreJob, generateCoverLetter } from '../services/api'
@@ -11,14 +11,16 @@ import ScorePill from '../components/app/ScorePill'
 import ScoreResult from '../components/app/ScoreResult'
 import { useToast } from '../components/app/toast-context'
 import { useSession } from '../auth/useSession'
-import { JOB_POSTS } from '../demo/sample'
+import { JOB_POSTS, PERSON } from '../demo/sample'
 import { useStored } from '../lib/store'
 import { ago, guessJob, useApplications, useScores } from '../lib/applications'
-import { buildLetter } from '../lib/letter'
+import { NAME_LINE, buildLetter } from '../lib/letter'
+import { NO_DETAILS } from '../lib/letterTemplates'
 import { scrollBehavior } from '../lib/motion'
 
 const MIN_LENGTH = 50
 const SLOW_AFTER = 9000
+const NOTHING_YET = {}
 
 const jobName = ({ title, company }) => [title || 'Untitled job', company].filter(Boolean).join(', ')
 
@@ -86,6 +88,11 @@ export default function JobScorer() {
   const [params, setParams] = useSearchParams()
   const { scores, addScore, updateScore } = useScores()
   const { applications, add, update } = useApplications()
+  const [savedDetails, setSavedDetails] = useStored('letter-details', NOTHING_YET)
+  const details = useMemo(
+    () => ({ ...NO_DETAILS, email: session?.demo ? 'lina@example.com' : session?.email ?? '', ...(session?.demo && { name: PERSON.name, address: PERSON.place }), ...savedDetails }),
+    [savedDetails, session],
+  )
   const [draft, setDraft] = useStored('job-draft', '') // survives a reload or a trip to another page
   const inputRef = useRef(null)
   const resultRef = useRef(null)
@@ -123,7 +130,7 @@ export default function JobScorer() {
     try {
       const result = await scoreJob(jobText, controller.signal)
       const entry = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), job: guessJob(jobText), jobText, result, letter: '' }
-      addScore(entry)
+      addScore(entry, applications.map(app => app.scoreId))
       setParams({ score: entry.id })
     } catch (err) {
       if (!controller.signal.aborted) setScoreError(err)
@@ -144,9 +151,12 @@ export default function JobScorer() {
     setWriting(true)
     setLetterError(null)
     try {
-      const letter = buildLetter(await generateCoverLetter(entry.jobText, entry.result))
+      const answer = await generateCoverLetter(entry.jobText, entry.result)
+      const letter = buildLetter(answer, details.name)
       if (!letter) throw new ApiError({ code: 'AI_BAD_RESPONSE' })
-      updateScore(entry.id, { letter })
+      // The AI reads the whole post, so it can name a job that its first line did not.
+      const job = { title: entry.job.title || answer.job_title || '', company: entry.job.company || answer.company_name || '' }
+      updateScore(entry.id, { letter, job })
       if (previous) {
         toast({
           tone: 'success', title: 'New version written',
@@ -160,6 +170,15 @@ export default function JobScorer() {
     } finally {
       setWriting(false)
     }
+  }
+
+  // The name is typed once and then belongs in the letter that is open, too.
+  const changeDetails = changes => {
+    setSavedDetails(all => ({ ...all, ...changes }))
+    if (changes.name === undefined || !current?.letter) return
+    const letter = current.letter.trimEnd()
+    const before = [details.name.trim(), NAME_LINE].find(name => name && letter.endsWith(name))
+    if (before) updateScore(current.id, { letter: letter.slice(0, -before.length) + (changes.name.trim() || NAME_LINE) })
   }
 
   const save = () => {
@@ -255,11 +274,12 @@ export default function JobScorer() {
                 <div ref={letterRef} className="scroll-mt-20">
                   <LetterEditor
                     key={current.id}
-                    value={current.letter}
-                    onChange={letter => updateScore(current.id, { letter })}
+                    entry={current}
+                    onChange={changes => updateScore(current.id, changes)}
+                    details={details}
+                    onDetails={changeDetails}
                     onRewrite={write}
                     rewriting={writing}
-                    company={current.job.company}
                   />
                 </div>
               )}

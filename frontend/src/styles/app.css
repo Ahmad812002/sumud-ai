@@ -199,6 +199,17 @@
   .theme-option:has(:checked) { box-shadow: 0 0 0 2.5px var(--accent); }
   .theme-option:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 4px; }
 
+  /* ---------- Letter preview: paper is white in every theme ---------- */
+
+  .letter-sheet {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 6px 20px rgb(0 0 0 / 0.08);
+  }
+
   /* ---------- Applications board ---------- */
 
   .job-card {

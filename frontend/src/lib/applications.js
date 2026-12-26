@@ -87,7 +87,8 @@ export function useScores() {
   return useMemo(
     () => ({
       scores,
-      addScore: score => setScores(all => [score, ...all].slice(0, MAX_SCORES)),
+      /** Older scores make room, except those that saved applications still link to (`keep`). */
+      addScore: (score, keep = []) => setScores(all => [score, ...all].filter((s, i) => i < MAX_SCORES || keep.includes(s.id))),
       updateScore: (id, changes) => setScores(all => all.map(s => (s.id === id ? { ...s, ...changes } : s))),
       removeScore: id => setScores(all => all.filter(s => s.id !== id)),
     }),
