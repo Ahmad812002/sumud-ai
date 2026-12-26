@@ -1,5 +1,5 @@
 import LegalPage from '../../components/site/LegalPage'
-import { CONTACT_EMAIL, GITHUB_URL } from '../../config/site'
+import { CONTACT_EMAIL } from '../../config/site'
 
 /*
  * Every statement here describes what the current code actually does.
@@ -14,7 +14,6 @@ const summary = [
   'Sumud keeps the text of your documents, not the original files.',
   'To work, Sumud sends pieces of your documents to a small number of providers, listed below.',
   'No ads, no analytics, no tracking cookies.',
-  'The code is open source, so every claim on this page can be checked.',
 ]
 
 const providers = [
@@ -123,17 +122,6 @@ const sections = [
         </p>
         <p>Applications, scores and chat history are stored only in your browser, so you can clear them yourself in Settings.</p>
       </>
-    ),
-  },
-  {
-    id: 'running-sumud-yourself',
-    title: 'Running Sumud yourself',
-    body: (
-      <p>
-        Sumud is open source under the MIT license. If you would rather keep everything in your own hands, you can{' '}
-        <a href={GITHUB_URL}>run it yourself</a> with your own API keys and storage. In that case your data goes only
-        to the providers you configure, and this policy does not apply to your installation.
-      </p>
     ),
   },
   {

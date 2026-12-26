@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Container } from '../../ui/Layout'
-import { GITHUB_URL } from '../../../config/site'
 
 /* Lina is the invented person used across the site. `for` lists the jobs each piece would be picked for. */
 const pieces = [
@@ -62,8 +61,7 @@ export default function YourData() {
         <p className="mt-14 max-w-[720px] border-t border-on-band/15 pt-8 text-[15px] leading-relaxed text-on-band/75">
           Your pieces stay in your account, and nobody else’s search can reach them. Google Gemini makes them searchable and does the
           writing. You can{' '}
-          <Link to="/privacy" className="band-link">read how your data is handled</Link>, or{' '}
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="band-link">check the code</a>.
+          <Link to="/privacy" className="band-link">read how your data is handled</Link>.
         </p>
       </Container>
     </section>

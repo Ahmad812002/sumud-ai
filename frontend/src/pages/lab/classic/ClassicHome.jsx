@@ -44,9 +44,6 @@ export default function ClassicHome() {
               See how it works
             </Button>
           </Reveal>
-          <Reveal delay={220}>
-            <p className="mt-5 text-[13px] text-fg-3">Open source · MIT licensed</p>
-          </Reveal>
         </Container>
 
         <Container>

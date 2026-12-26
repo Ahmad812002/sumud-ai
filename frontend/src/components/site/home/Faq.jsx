@@ -7,7 +7,7 @@ import { Section } from '../../ui/Layout'
 const faqs = [
   {
     q: 'Is Sumud free?',
-    a: 'Sumud is open source under the MIT license. You can run it yourself today with your own API keys.',
+    a: 'Yes. Creating an account, scoring jobs and writing letters cost nothing today.',
   },
   {
     q: 'What can I upload?',

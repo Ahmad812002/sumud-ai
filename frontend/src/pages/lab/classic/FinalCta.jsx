@@ -50,9 +50,6 @@ export default function FinalCta() {
               <Button to="/signup" size="lg" arrow className="w-full sm:w-auto">
                 Start with your CV
               </Button>
-              <Button href="https://github.com/Ahmad812002/sumud-ai" size="lg" variant="secondary" className="w-full sm:w-auto" target="_blank" rel="noreferrer">
-                View on GitHub
-              </Button>
             </div>
           </div>
         </div>

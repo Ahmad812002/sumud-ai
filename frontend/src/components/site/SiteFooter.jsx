@@ -25,7 +25,6 @@ const columns = [
     links: [
       { label: 'Privacy', to: '/privacy' },
       { label: 'Terms', to: '/terms' },
-      { label: 'MIT License', href: 'https://github.com/Ahmad812002/sumud-ai/blob/main/LICENSE' },
     ],
   },
 ]
@@ -50,15 +49,7 @@ export default function SiteFooter() {
               <ul className="space-y-3">
                 {column.links.map(link => (
                   <li key={link.label}>
-                    {link.href ? (
-                      <a href={link.href} className={linkClass} target="_blank" rel="noreferrer">
-                        {link.label}
-                      </a>
-                    ) : (
-                      <Link to={link.to} className={linkClass}>
-                        {link.label}
-                      </Link>
-                    )}
+                    <Link to={link.to} className={linkClass}>{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -67,7 +58,7 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-2 border-t border-hairline pt-6 text-[13px] text-fg-3 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Sumud AI · Open source, MIT license</p>
+          <p>© {new Date().getFullYear()} Sumud AI</p>
           <p>Built with Palestinian pride</p>
         </div>
       </Container>

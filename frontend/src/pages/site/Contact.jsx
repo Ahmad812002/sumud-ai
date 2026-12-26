@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Bug, Check, Copy, GitBranch, Mail } from 'lucide-react'
+import { Check, Copy, Mail } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import Reveal from '../../components/ui/Reveal'
 import { Container } from '../../components/ui/Layout'
-import { CONTACT_EMAIL, GITHUB_ISSUES_URL } from '../../config/site'
+import { CONTACT_EMAIL } from '../../config/site'
 
 const TOPICS = ['Feedback', 'Something is broken', 'Feature idea', 'My data', 'Partnership', 'Other']
 const MAX_MESSAGE = 1500 // mailto links get unreliable past ~2,000 characters
@@ -165,18 +165,6 @@ export default function Contact() {
                 </a>
               </div>
               <CopyEmail />
-            </li>
-            <li>
-              <a href={GITHUB_ISSUES_URL} target="_blank" rel="noreferrer" className="card group flex items-center gap-4 p-5 no-underline">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--r-md)] bg-sunken text-fg">
-                  <GitBranch size={20} aria-hidden="true" />
-                </span>
-                <div className="flex-1">
-                  <p className="text-[15px] font-semibold text-fg">GitHub issues</p>
-                  <p className="text-[14px] text-fg-2">Bugs and feature requests, in public.</p>
-                </div>
-                <Bug size={18} className="text-fg-3 transition-colors group-hover:text-fg" aria-hidden="true" />
-              </a>
             </li>
           </ul>
         </Reveal>

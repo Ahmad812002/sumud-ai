@@ -203,9 +203,19 @@ export default function Documents() {
     run(upload)
   }
 
-  const dismiss = id => {
+  const dismiss = async ({ id, file, state }) => {
     setUploads(all => all.filter(u => u.id !== id))
     setRowsGone(n => n + 1)
+    if (state === 'refused') return // never reached the server
+    // The server kept a row for the failed attempt. Without this it would show up after the next upload.
+    try {
+      const rows = await listDocuments()
+      const left = rows.filter(doc => doc.status === 'failed' && doc.name === file.name).map(doc => doc.id)
+      setDeleted(all => [...all, ...left])
+      await Promise.all(left.map(deleteDocument))
+    } catch {
+      // Not worth an error message: at worst the row is listed later and can be deleted there.
+    }
   }
 
   const remove = async () => {
@@ -267,7 +277,7 @@ export default function Documents() {
             <ul className="mt-2 divide-y divide-[var(--hairline)]">
               {uploads.map(upload => (upload.document
                 ? <DocumentRow key={upload.id} doc={upload.document} isNew onDelete={() => setRemoving(upload.document)} />
-                : <UploadRow key={upload.id} upload={upload} onRetry={() => retry(upload)} onDismiss={() => dismiss(upload.id)} />
+                : <UploadRow key={upload.id} upload={upload} onRetry={() => retry(upload)} onDismiss={() => dismiss(upload)} />
               ))}
               {stored.map(doc => <DocumentRow key={doc.id} doc={doc} onDelete={() => setRemoving(doc)} />)}
             </ul>

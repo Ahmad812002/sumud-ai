@@ -133,9 +133,30 @@ def test_german_letter_receives_soft_skills_as_strengths(monkeypatch):
 
     def fake(prompt, job):
         seen["prompt"] = prompt["content"]
-        return '{"opening": "a", "middle": "b", "soft_skills": "c", "closing": "d"}'
+        return '{"job_title": null, "company_name": "Acme", "plan": [], "opening": "a", "body": "b", "closing": "c"}'
     monkeypatch.setattr(cover_letter_logic, "llm_cover_letter", fake)
 
-    cover_letter_logic.run_cover_letter("cv", "Wir suchen für die Stelle Erfahrung und Kenntnisse", "Strong", ["React"], ["Teamwork"], "ok")
+    letter = cover_letter_logic.run_cover_letter(
+        "cv", "Wir suchen für die Stelle Erfahrung und Kenntnisse", ["Vue"], "Strong", ["React"], ["Teamwork"], "ok")
 
-    assert "Soft Skills: ['Teamwork']" in seen["prompt"]
+    assert "Soft skills: ['Teamwork']" in seen["prompt"] and "['Vue']" in seen["prompt"]
+    assert (letter["language"], letter["address"], letter["body"]) == ("German", "Sie", ["b"])
+
+
+def test_letter_without_optional_facts_still_arrives(monkeypatch):
+    monkeypatch.setattr(cover_letter_logic, "llm_cover_letter", lambda *a: '{"opening": "a", "body": ["b"], "closing": "c"}')
+
+    letter = cover_letter_logic.run_cover_letter("cv", JOB, [], "Strong", ["React"], [], "ok")
+
+    assert (letter["company_name"], letter["plan"], letter["language"]) == (None, [], "English")
+
+
+@pytest.mark.parametrize("scored, message", [
+    ({}, "score the job first"),
+    ({"fit_category": "Low", "reasoning": "ok"}, "at least one strength"),
+])
+def test_letter_says_what_is_missing(client, scored, message):
+    response = client.post("/api/v1/cover_letter", json={"job_description": JOB, **scored})
+
+    assert (response.status_code, response.json()["code"]) == (400, "INVALID_INPUT")
+    assert message in response.json()["detail"]

@@ -37,8 +37,8 @@ The more you feed it, the more accurate and personal every result becomes.
 
 A job search is mostly rejection and waiting, and the hardest part is often just continuing. We wanted a tool that takes some of the weight off, so the energy you have left goes into the applications that matter.
 
-## Built in the open
+## Built from scratch
 
-Sumud is open source under the MIT license. The retrieval system was built from scratch, without frameworks like LangChain, so every step is readable. If you want to know exactly what happens to your documents, you can [read the code](https://github.com/Ahmad812002/sumud-ai), or run it yourself with your own API keys.
+The retrieval system behind Sumud was written from scratch, without frameworks like LangChain. That way we know exactly which piece of which document ends up in a score or a letter, and we can explain it. [How the fit score works](/blog/how-the-fit-score-works) goes through it step by step, and the [Privacy page](/privacy) says where your documents are kept.
 
-If something is missing or broken, tell us. Sumud was built by job seekers, for job seekers.
+If something is missing or broken, [tell us](/contact). Sumud was built by job seekers, for job seekers.

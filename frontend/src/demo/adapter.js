@@ -55,10 +55,17 @@ function letter({ job_description: text, matching_points: points }) {
   return {
     status: 200,
     data: {
-      opening: `Dear ${company ?? 'hiring'} team,\n\nLast year I ${lower(proof[0] ?? 'shipped a product end to end')}. Your post describes the same kind of work, which is why I am writing.`,
-      middle: `Three things from the past four years match what you ask for. I ${lower(proof[1] ?? 'built interfaces people rely on')}. I ${lower(proof[2] ?? 'worked closely with designers')}. And I ${lower(proof[3] ?? 'kept quality high under pressure')}.`,
-      soft_skills: 'I like working next to designers rather than after them, and I write things down so the next person has an easier time.',
-      closing: `I would be glad to walk you through that work in a call. I am based in ${PERSON.place} and can start within four weeks.\n\nKind regards,\n${PERSON.name}`,
+      job_title: null,
+      company_name: company ?? null,
+      plan: [],
+      language: 'English',
+      address: null,
+      opening: `Last year I ${lower(proof[0] ?? 'shipped a product end to end')}. Your post describes the same kind of work, which is why I am writing.`,
+      body: [
+        `Three things from the past four years match what you ask for. I ${lower(proof[1] ?? 'built interfaces people rely on')}. I ${lower(proof[2] ?? 'worked closely with designers')}. And I ${lower(proof[3] ?? 'kept quality high under pressure')}.`,
+        'I like working next to designers rather than after them, and I write things down so the next person has an easier time.',
+      ],
+      closing: `I would be glad to walk you through that work in a call. I am based in ${PERSON.place} and can start within four weeks.`,
     },
   }
 }

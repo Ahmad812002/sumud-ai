@@ -133,7 +133,8 @@ export default function Chat() {
           const el = e.currentTarget
           following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
         }}
-        className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-4"
+        // relative: the hidden "You:" labels are absolutely positioned and would stretch the page otherwise
+        className="relative -mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-4"
       >
         {!messages.length && (
           <ul className="flex min-h-full flex-col justify-end gap-2">

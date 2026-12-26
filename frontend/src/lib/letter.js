@@ -11,15 +11,11 @@ const FRAMES = {
 const paragraphs = parts => parts.flat().filter(part => typeof part === 'string').map(part => part.trim()).filter(Boolean)
 
 /**
- * Turns the answer of POST /cover_letter into the text of the letter. Two formats are accepted:
- *   { opening, middle, soft_skills, closing }           greeting and sign-off are already inside
- *   { opening, body: [], closing, language, address }   the app adds the greeting and the sign-off
+ * Turns the answer of POST /cover_letter into the text of the letter. The AI writes the
+ * paragraphs; the greeting and the sign-off are added here, to match the language of the job post.
  * Returns '' when the answer holds no text, so a letter is never just a greeting.
  */
-export function buildLetter(answer) {
-  const { opening, middle, soft_skills, body, closing, language, address } = answer ?? {}
-  if (body === undefined && language === undefined) return paragraphs([opening, middle, soft_skills, closing]).join('\n\n')
-
+export function buildLetter({ opening, body, closing, language, address } = {}) {
   const text = paragraphs([opening, body, closing])
   if (!text.length) return ''
   const { greeting, signOff } = language === 'German' ? FRAMES[address === 'du' ? 'du' : 'Sie'] : FRAMES.english
