@@ -6,7 +6,7 @@ import ScorePill from '../components/app/ScorePill'
 import OliveTree from '../components/olive/OliveTree'
 import Button from '../components/ui/Button'
 import ErrorNotice from '../components/feedback/ErrorNotice'
-import { ago, useApplications, useScores } from '../lib/applications'
+import { ago, dayAndTime, nextInterview, useApplications, useScores } from '../lib/applications'
 import { useLoad } from '../lib/useLoad'
 
 const loadSetup = () => Promise.all([listDocuments(), getPreferences()]).then(([documents, preferences]) => ({ documents, preferences }))
@@ -79,10 +79,16 @@ export default function Dashboard() {
   const hasDocuments = setup.data?.documents.some(doc => doc.status === 'ready')
   const hasPreferences = Boolean(setup.data?.preferences)
   const needsSetup = setup.data && (!hasDocuments || !hasPreferences || (!scores.length && !applications.length))
-  const interviewing = applications.filter(app => app.status === 'interview')
+  // The next one first; interviews without a date come after those that have one.
+  const interviewing = applications
+    .filter(app => app.status === 'interview')
+    .map(app => ({ app, when: nextInterview(app) }))
+    .sort((a, b) => (a.when?.getTime() ?? Infinity) - (b.when?.getTime() ?? Infinity) || 0)
   const unsent = applications.filter(app => app.status === 'saved').slice(0, 3)
 
-  const status = followUps.length
+  const status = interviewing[0]?.when
+    ? `Your next interview is ${dayAndTime(interviewing[0].when)}.`
+    : followUps.length
     ? `${plural(followUps.length, 'application')} could use a follow-up.`
     : interviewing.length
       ? `You have ${plural(interviewing.length, 'interview')} in progress.`
@@ -127,7 +133,7 @@ export default function Dashboard() {
           )}
           {interviewing.length > 0 && (
             <List title="Interviews">
-              {interviewing.map(app => <Row key={app.id} to={`/app/applications?open=${app.id}`} title={jobName(app)} note={app.notes ? app.notes.split('\n')[0] : 'Open it to practise'} score={app.score} />)}
+              {interviewing.map(({ app, when }) => <Row key={app.id} to={`/app/applications?open=${app.id}`} title={jobName(app)} note={when ? dayAndTime(when).replace(/^t/, 'T') : app.notes ? app.notes.split('\n')[0] : 'Open it to add a date or practise'} score={app.score} strong={Boolean(when)} />)}
             </List>
           )}
           {unsent.length > 0 && (

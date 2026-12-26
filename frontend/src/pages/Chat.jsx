@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUp, RotateCcw, Square } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, RotateCcw, Square } from 'lucide-react'
 import { scrollBehavior } from '../lib/motion'
 import { streamChat } from '../services/api'
 import Button from '../components/ui/Button'
@@ -25,6 +25,26 @@ function adoptOldHistory() {
   } catch {
     return []
   }
+}
+
+function CopyAnswer({ text }) {
+  const { toast } = useToast()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+  const copy = () => navigator.clipboard.writeText(text).then(
+    () => setCopied(true),
+    () => toast({ tone: 'error', title: 'Your browser blocked copying', description: 'Select the answer and copy it yourself.' }),
+  )
+  return (
+    <button type="button" onClick={copy} className="-ml-2 mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--r-sm)] px-2 text-[13.5px] text-fg-3 hover:bg-sunken hover:text-fg pointer-coarse:min-h-11">
+      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  )
 }
 
 export default function Chat() {
@@ -58,6 +78,12 @@ export default function Chat() {
 
   // Follow the answer, unless the reader has scrolled up to read something else.
   const following = useRef(true)
+  const [away, setAway] = useState(false)
+  const toNewest = () => {
+    following.current = true
+    listRef.current.scrollTo({ top: listRef.current.scrollHeight, behavior: scrollBehavior() })
+    listRef.current.focus({ preventScroll: true })
+  }
   useEffect(() => {
     const list = listRef.current
     if (list && following.current) list.scrollTo({ top: list.scrollHeight, behavior: streaming ? 'auto' : scrollBehavior() })
@@ -131,7 +157,9 @@ export default function Chat() {
         tabIndex={0}
         onScroll={e => {
           const el = e.currentTarget
-          following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+          const below = el.scrollHeight - el.scrollTop - el.clientHeight
+          following.current = below < 80
+          setAway(below > 240)
         }}
         // relative: the hidden "You:" labels are absolutely positioned and would stretch the page otherwise
         className="relative -mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-4"
@@ -159,6 +187,7 @@ export default function Chat() {
                       {[0, 1, 2].map(dot => <span key={dot} className="typing-dot h-1.5 w-1.5 rounded-full bg-fg-3" />)}
                     </span>
                   )}
+                  {!mine && !live && msg.content && <div className="whitespace-normal"><CopyAnswer text={msg.content} /></div>}
                 </div>
               </li>
             )
@@ -174,7 +203,12 @@ export default function Chat() {
         )}
       </div>
 
-      <form onSubmit={e => { e.preventDefault(); send() }} className="pb-4 pt-2 lg:pb-8">
+      <form onSubmit={e => { e.preventDefault(); send() }} className="relative pb-4 pt-2 lg:pb-8">
+        {away && (
+          <button type="button" onClick={toNewest} className="absolute -top-12 left-1/2 inline-flex min-h-10 -translate-x-1/2 items-center whitespace-nowrap gap-2 rounded-full bg-surface px-4 text-[14px] font-medium text-fg shadow-[inset_0_0_0_1px_var(--hairline-strong),var(--elev-md)]">
+            <ArrowDown size={15} aria-hidden="true" /> Newest message
+          </button>
+        )}
         <div className="flex items-end gap-2 rounded-[20px] bg-surface p-2 pl-4 shadow-[inset_0_0_0_1px_var(--hairline-strong),var(--elev-sm)] focus-within:shadow-[inset_0_0_0_1.5px_var(--accent),var(--elev-sm)]">
           <label htmlFor={`${id}-input`} className="sr-only">Message</label>
           <textarea

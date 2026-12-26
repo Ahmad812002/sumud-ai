@@ -81,7 +81,10 @@ export function sampleApplications() {
     interviewAt: interview === null ? null : daysAgo(interview), ...extra,
   })
   return [
-    make('d1', 'Frontend Engineer', 'Northwind Studio', 'interview', 88, 12, 11, 2, { notes: 'Second call on Thursday with the design lead. Bring the checkout story.' }),
+    make('d1', 'Frontend Engineer', 'Northwind Studio', 'interview', 88, 12, 11, 2, {
+      interviewOn: `${daysAgo(-3).slice(0, 10)}T14:00`,
+      notes: 'Second call, with the design lead. Bring the checkout story.',
+    }),
     make('d2', 'UI Engineer', 'Papertrail', 'applied', 81, 15, 14, null),
     make('d3', 'React Developer', 'Kite & Co', 'applied', 76, 5, 4, null),
     make('d4', 'Full-Stack Developer', 'Harbor Logistics', 'saved', 54, 1, null, null, { notes: 'They want C1 German. Worth asking how firm that is.' }),

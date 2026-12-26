@@ -90,6 +90,7 @@ const sections = [
         <ul>
           <li><strong>Your sign-in session</strong>, so you don’t have to sign in on every visit. It goes when you sign out, or when you close the tab if you turned off “Keep me signed in”.</li>
           <li><strong>Your applications and scores</strong>, including saved letters and your notes.</li>
+          <li><strong>The details on your letters</strong>: the name, address, phone number, email and link you type in for the PDF. The PDF is made in your browser too.</li>
           <li><strong>Your theme choice.</strong></li>
           <li><strong>Your chat history</strong>, so a conversation is still there when you come back. You can clear it at any time from the chat screen.</li>
         </ul>
@@ -120,7 +121,7 @@ const sections = [
           <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Delete my Sumud data')}`}>{CONTACT_EMAIL}</a>{' '}
           from the address you signed up with, and we will delete your account, documents, embeddings and preferences.
         </p>
-        <p>Applications, scores and chat history are stored only in your browser, so you can clear them yourself in Settings.</p>
+        <p>Applications, scores, letter details and chat history are stored only in your browser, so you can clear them yourself in Settings.</p>
       </>
     ),
   },

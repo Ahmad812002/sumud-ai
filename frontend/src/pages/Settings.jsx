@@ -10,6 +10,7 @@ import { useToast } from '../components/app/toast-context'
 import { useSession } from '../auth/useSession'
 import { useSignOut } from '../auth/useSignOut'
 import { describeError } from '../services/errors'
+import { saveFile } from '../lib/files'
 import { clearStored, exportStored } from '../lib/store'
 
 function Section({ title, body, children }) {
@@ -42,12 +43,7 @@ export default function Settings() {
     }
   }
 
-  const download = () => {
-    const file = new Blob([JSON.stringify(exportStored(), null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(file)
-    Object.assign(document.createElement('a'), { href: url, download: 'sumud-data.json' }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
+  const download = () => saveFile('sumud-data.json', JSON.stringify(exportStored(), null, 2), 'application/json')
 
   const clear = () => {
     clearStored()
@@ -97,7 +93,7 @@ export default function Settings() {
       {clearing && (
         <ConfirmDialog
           title="Clear data from this browser?"
-          body="This removes your applications, past scores, letters and chat. They aren’t stored anywhere else, so they can’t be brought back. Your documents and account stay."
+          body="This removes your applications, past scores, letters, the details on your letters and your chat. They aren’t stored anywhere else, so they can’t be brought back. Your documents and account stay."
           action="Clear data"
           onConfirm={clear}
           onClose={() => setClearing(false)}

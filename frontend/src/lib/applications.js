@@ -29,6 +29,21 @@ export function ago(iso) {
 export const needsFollowUp = app =>
   app.status === 'applied' && daysSince(app.followedUpAt ?? app.appliedAt) >= FOLLOW_UP_DAYS
 
+/** The interview as a Date while it is still ahead (or was in the last hour), otherwise null. */
+export function nextInterview(app) {
+  if (app.status !== 'interview' || !app.interviewOn) return null
+  const when = new Date(app.interviewOn)
+  return when.getTime() > Date.now() - 3_600_000 ? when : null // an unreadable date compares as false
+}
+
+export function dayAndTime(date) {
+  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY)
+  if (days === 0) return `today at ${time}`
+  if (days === 1) return `tomorrow at ${time}`
+  return `${date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${time}`
+}
+
 /** The first line of a job post is nearly always the title, sometimes "Title at Company". */
 export function guessJob(text) {
   const line = text.split('\n').map(l => l.trim()).find(Boolean) ?? ''

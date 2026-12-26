@@ -1,15 +1,31 @@
 import { useNavigate } from 'react-router-dom'
-import { Copy, ExternalLink, MessageSquare, ScanSearch, Trash2 } from 'lucide-react'
+import { CalendarPlus, Copy, ExternalLink, MessageSquare, ScanSearch, Trash2 } from 'lucide-react'
 import Button from '../ui/Button'
 import Dialog from '../ui/Dialog'
 import Field from '../ui/Field'
 import ScorePill from './ScorePill'
 import { useToast } from './toast-context'
-import { STATUSES, ago, needsFollowUp, useScores } from '../../lib/applications'
+import { STATUSES, ago, dayAndTime, needsFollowUp, nextInterview, useScores } from '../../lib/applications'
+import { saveFile, toIcs } from '../../lib/files'
+import { isGermanPost } from '../../lib/letter'
+import { NO_DETAILS } from '../../lib/letterTemplates'
+import { readStored } from '../../lib/store'
 
 const isLink = url => /^https?:\/\/\S+\.\S+/i.test(url)
 
-const followUpText = app => `Hello,
+function followUpText(app) {
+  const { name } = { ...NO_DETAILS, ...readStored('letter-details', null) }
+  const text = (isGermanPost(app.jobText) ? germanFollowUp : englishFollowUp)(app)
+  return name.trim() ? `${text}\n${name.trim()}` : text
+}
+
+const germanFollowUp = app => `Sehr geehrte Damen und Herren,
+
+am ${new Date(app.appliedAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} habe ich mich ${app.title ? `auf die Stelle „${app.title}“` : 'auf eine Stelle'} bei Ihnen beworben und möchte freundlich nach dem aktuellen Stand fragen. Die Stelle interessiert mich weiterhin sehr. Wenn Sie noch Unterlagen brauchen, sende ich sie Ihnen gerne.
+
+Mit freundlichen Grüßen`
+
+const englishFollowUp = app => `Hello,
 
 I applied for the ${app.title || 'open'} position${app.company ? ` at ${app.company}` : ''} on ${new Date(app.appliedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} and wanted to ask whether there is any news. I’m still very interested, and happy to send anything else that would help.
 
@@ -20,7 +36,7 @@ function FollowUp({ app, onChange }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(followUpText(app))
-      toast({ tone: 'success', title: 'Message copied', description: 'Add your name and send it from your own email.' })
+      toast({ tone: 'success', title: 'Message copied', description: 'Check the name at the end, then send it from your own email.' })
     } catch {
       toast({ tone: 'error', title: 'Your browser blocked copying', description: 'Select the message and copy it yourself.' })
     }
@@ -34,6 +50,25 @@ function FollowUp({ app, onChange }) {
         <Button size="sm" variant="secondary" onClick={() => onChange({ followedUpAt: new Date().toISOString() })}>I’ve followed up</Button>
       </div>
     </section>
+  )
+}
+
+function Interview({ app, onChange }) {
+  const when = nextInterview(app)
+  const addToCalendar = () => saveFile(
+    'interview.ics',
+    toIcs({ id: app.id, title: ['Interview', app.title, app.company].filter(Boolean).join(', '), start: when, link: isLink(app.url) ? app.url : '' }),
+    'text/calendar',
+  )
+  return (
+    <div>
+      <Field label="Interview" hint={when ? `That’s ${dayAndTime(when)}.` : 'Set a date to see it on your home page.'}>
+        {field => (
+          <input {...field} type="datetime-local" className="field h-12 px-4" value={app.interviewOn ?? ''} onChange={e => onChange({ interviewOn: e.target.value })} />
+        )}
+      </Field>
+      {when && <Button size="sm" variant="secondary" className="mt-3" onClick={addToCalendar}><CalendarPlus aria-hidden="true" /> Add to calendar</Button>}
+    </div>
   )
 }
 
@@ -82,6 +117,7 @@ export default function ApplicationDetail({ app, onClose, onChange, onMove, onRe
             </select>
           )}
         </Field>
+        {app.status === 'interview' && <Interview app={app} onChange={onChange} />}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Job title">{field => <input {...field} {...text('title')} />}</Field>
           <Field label="Company">{field => <input {...field} {...text('company')} />}</Field>
