@@ -49,7 +49,7 @@ export default function ToastProvider({ children }) {
               className="toast flex w-full max-w-[400px] items-start gap-3 rounded-[14px] bg-surface p-4 shadow-[inset_0_0_0_1px_var(--hairline),var(--elev-lg)]"
             >
               <Icon size={18} className={`mt-0.5 shrink-0 ${ICON_TONE[t.tone]}`} aria-hidden="true" />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 break-words">
                 <p className="text-[14.5px] font-semibold leading-snug text-fg">{t.title}</p>
                 {t.description && <p className="mt-0.5 text-[13.5px] leading-snug text-fg-2">{t.description}</p>}
               </div>

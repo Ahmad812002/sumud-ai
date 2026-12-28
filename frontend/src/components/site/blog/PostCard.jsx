@@ -22,7 +22,7 @@ export default function PostCard({ post, layout = 'stack', headingLevel: Heading
 
   return (
     <article className={`group relative ${wide ? 'grid items-center gap-8 md:grid-cols-[1.25fr_1fr] md:gap-12' : 'flex flex-col'}`}>
-      <PostCover category={post.category} className={wide ? 'aspect-[16/10]' : 'aspect-[16/10]'} />
+      <PostCover category={post.category} featured={post.featured} className="aspect-[16/10]" />
       <div className={wide ? '' : 'mt-5'}>
         <p className="t-label">{post.category}</p>
         <Heading className={`t-display mt-2 text-fg ${wide ? 't-h2' : 'text-[22px] leading-tight tracking-[-0.025em]'}`}>

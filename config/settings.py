@@ -7,3 +7,7 @@ CHAT_THRESHOLD = 0.43
 EMBEDDING_MODEL = "gemini-embedding-2"
 EMBEDDING_DIMENSIONS = 1536   # must match vector(1536) in the chunks table and match_chunks()
 EMBEDDING_BATCH_SIZE = 100
+MAX_UPLOAD_MB = 10
+MIN_JOB_DESCRIPTION_CHARS = 50
+MAX_HISTORY_TURNS = 10      # earlier chat messages sent to the AI with each question
+MAX_TURN_CHARS = 4000

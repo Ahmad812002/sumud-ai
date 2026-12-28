@@ -1,11 +1,12 @@
 @import "tailwindcss";
+@import "./styles/themes.css";
+@import "./styles/olive.css";
 @import "./styles/site.css";
 @import "./styles/app.css";
 
-/* Global base. Page-level look lives in styles/site.css (marketing) and styles/app.css (/app). */
+/* Global base. Colours: styles/themes.css. Primitives and site: styles/site.css. App and sign-in: styles/app.css. */
 html, body, #root { min-height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body-stack); }
-:root[data-theme="dark"] body:has(.app) { background: #0e0e10; }
 button, textarea, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }

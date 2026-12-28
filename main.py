@@ -1,16 +1,19 @@
-from fastapi import FastAPI, APIRouter, Request
-from fastapi.responses import JSONResponse
-from routers import documents, scorer, chat, cover_letter, preferences, auth, sign_in
-from fastapi.middleware.cors import CORSMiddleware
-import os, logging, exceptions
+import logging, os
 from dotenv import load_dotenv
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+load_dotenv()   # before the routers: clients read their keys from the environment
 
-load_dotenv()
+from error_handlers import register_error_handlers
+from routers import documents, scorer, chat, cover_letter, preferences, auth, sign_in
+from routers.dependencies import get_current_user
 
-app = FastAPI()
-router = APIRouter()
-logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
+
+app = FastAPI(title="Sumud AI")
+
+register_error_handlers(app)    # must stay above CORSMiddleware (see CatchUnhandledErrors)
 
 origins = [
     "http://localhost",
@@ -28,60 +31,25 @@ origins = [
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=[origin for origin in origins if origin],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 
 )
 
-# instead of repeating try/except in every route, register it here once 
-STATUS_MAP = {
-    exceptions.SumudError: 400,
-    exceptions.DocumentError: 422,
-    exceptions.DuplicateDocumentError: 409,
-    exceptions.UnsupportedFileTypeError: 415,
-    exceptions.EmptyFileError: 422,
-    exceptions.DocumentReadError: 422,
-    exceptions.InvalidInputError: 400,
-    exceptions.VectorStoreError: 503,           # our database is unavailable or failing
-    exceptions.EmbeddingServiceError: 502,      # external provider failed
-    exceptions.LLMServiceError: 502,
-    exceptions.LLMTimeoutError: 504,
-    exceptions.LLMResponseError: 502,
-    exceptions.LLMUnavailableError: 503,
-    exceptions.ExternalServiceError: 502,
-    exceptions.ConfigurationError: 500,
-    exceptions.UserAlreadyExistsError: 409,
-    exceptions.AuthenticationError: 401,
-    exceptions.EmailNotConfirmedError: 403,
-    exceptions.InvalidTokenError: 401,
-    exceptions.UserNotFoundError: 404,
-    exceptions.DatabaseError: 503,
-    exceptions.DocumentNotFoundError: 404,
-    exceptions.NoRelevantContextError: 422,
-}
+# A safety net: a new route in these files needs a session even if its author forgets to ask for one.
+signed_in = [Depends(get_current_user)]
 
-@app.exception_handler(exceptions.SumudError)
-async def sumud_error_handler(request: Request, exc: exceptions.SumudError):
-    status = STATUS_MAP.get(type(exc), 400)
-    if status >= 500 or exc.__cause__:
-        # logs the full chain: "The above exception was the direct cause of..."
-        logger.error("%s on %s %s", type(exc).__name__, request.method, request.url.path, exc_info=exc)
-    return JSONResponse(status_code=status, content={"detail": str(exc)})
-
-
-@app.exception_handler(Exception)
-async def unhandled_error_handler(request: Request, exc: Exception):
-    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
-    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
-
-
-app.include_router(scorer.router, prefix="/api/v1", tags=["scorer"])
-app.include_router(chat.router, prefix="/api/v1", tags=["chat"])
-app.include_router(cover_letter.router, prefix="/api/v1", tags=["cover-letter"])
+app.include_router(scorer.router, prefix="/api/v1", tags=["scorer"], dependencies=signed_in)
+app.include_router(chat.router, prefix="/api/v1", tags=["chat"], dependencies=signed_in)
+app.include_router(cover_letter.router, prefix="/api/v1", tags=["cover-letter"], dependencies=signed_in)
 app.include_router(preferences.router, prefix="/api/v1", tags=["preferences"])
-app.include_router(documents.router, prefix="/api/v1", tags=["documents"])
+app.include_router(documents.router, prefix="/api/v1", tags=["documents"], dependencies=signed_in)
 app.include_router(auth.router, prefix="/api/v1", tags=["users"])
 app.include_router(sign_in.router, prefix="/api/v1", tags=["sign-in"])
 
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)

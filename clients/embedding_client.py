@@ -1,22 +1,35 @@
+import os
 from functools import lru_cache
 from typing import Literal
-from exceptions import EmbeddingServiceError
+from exceptions import ConfigurationError, EmbeddingServiceError, LLMUnavailableError
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from config.settings import EMBEDDING_MODEL, EMBEDDING_DIMENSIONS, EMBEDDING_BATCH_SIZE
+
+# In milliseconds, unlike the OpenAI SDK. Without it the SDK waits forever.
+TIMEOUT_MS = 30_000
+FAILED_MESSAGE = "Sumud could not read or search your documents right now. Please try again in a moment."
 
 
 @lru_cache(maxsize=1)
 def get_genai_client():
-    return genai.Client()
+    # Passed explicitly: on its own the SDK prefers GOOGLE_API_KEY when both are set.
+    gemini_key = os.environ.get("GEMINI_API_KEY")
+    if not gemini_key:
+        raise ConfigurationError("Missing GEMINI_API_KEY in .env")
+    return genai.Client(api_key=gemini_key, http_options=types.HttpOptions(timeout=TIMEOUT_MS))
+
+
+def _details(e: Exception) -> dict:
+    return {"feature": "embedding", "reason": f"{type(e).__name__}: {e}"}
 
 
 def _format(text, task, title):
-    """task -> query: for searach embddings | document: for store documents and label them with their titles (file_name)"""
+    """task -> query: for search embeddings | document: for store documents and label them with their titles (file_name)"""
     # Gemini Embedding 2 has no task_type: the task goes in the text itself.
     if task == "query":
         return f"task: search result | query: {text}"
-    # title would be the name of the docuemnt
+    # title would be the name of the document
     return f"title: {title or 'none'} | text: {text}"
 
 # This function is to get the embedding of a given text, it will return embedded vectors.
@@ -42,13 +55,15 @@ def embed_texts(texts: list[str], task: Literal["document", "query"]="document",
             # - extend → [v1, v2, v3], a flat list in input order ✅
             vectors.extend(embedding.values for embedding in result.embeddings)
 
+    except ConfigurationError:
+        raise       # our setup is wrong, not Google's service
     except Exception as e:
-        raise EmbeddingServiceError("Error occurred while generating embedding") from e
+        if isinstance(e, errors.APIError) and e.code == 429:
+            raise LLMUnavailableError("The AI service is busy, please try again shortly", details=_details(e)) from e
+        raise EmbeddingServiceError(FAILED_MESSAGE, details=_details(e)) from e
 
     if len(vectors) != len(texts):
-        raise EmbeddingServiceError("Embedding count does not match input count", details={"expected": len(texts), "got": len(vectors)})
+        raise EmbeddingServiceError(FAILED_MESSAGE, details={"expected": len(texts), "got": len(vectors)})
 
     # list of embedded vectors
     return vectors
-
-    

@@ -8,7 +8,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_current_token(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> str:
     if credentials is None:
-        raise exceptions.InvalidTokenError("You are not logged in")
+        raise exceptions.InvalidTokenError("Please sign in to continue")
     return credentials.credentials
 
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import LegalPage from '../../components/site/LegalPage'
-import { CONTACT_EMAIL, LICENSE_URL } from '../../config/site'
+import { CONTACT_EMAIL } from '../../config/site'
 
 const summary = [
   'Your documents stay yours. You let Sumud process them only to answer your requests.',
@@ -77,19 +77,9 @@ const sections = [
     title: 'Third-party services',
     body: (
       <p>
-        Sumud depends on outside providers for accounts, storage, search and AI writing. They are listed on our{' '}
+        Sumud depends on outside providers for accounts, email, storage, search and AI writing. They are listed on our{' '}
         <Link to="/privacy#who-else-processes-your-data">Privacy page</Link>. If one of them is unavailable, parts of
         Sumud may stop working until it is back.
-      </p>
-    ),
-  },
-  {
-    id: 'open-source',
-    title: 'Open source',
-    body: (
-      <p>
-        Sumud’s source code is released under the <a href={LICENSE_URL}>MIT License</a>. That license, not these terms,
-        governs how you may use, copy and change the code itself. These terms cover the Sumud service we run.
       </p>
     ),
   },
@@ -124,7 +114,6 @@ export default function Terms() {
       <title>Terms of use · Sumud AI</title>
       <meta name="description" content="The terms for using Sumud: your content, AI-generated results, and acceptable use." />
       <LegalPage
-        label="Terms"
         title="Terms of use."
         intro="The rules for using Sumud, written to be read. Your content stays yours, and AI results are always yours to check."
         summary={summary}

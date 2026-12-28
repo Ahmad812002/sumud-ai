@@ -5,6 +5,7 @@
 # Python
 __pycache__/
 ENV_DIR/
+.venv/
 
 # Node
 node_modules/

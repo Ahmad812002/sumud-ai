@@ -24,11 +24,13 @@ def store_document(user_id: uuid.UUID, fingerprint: str, file_name: str, status:
         }).execute()
     except APIError as e:
         if(e.code == "23505"):  # Unique violation
-            raise exceptions.DuplicateDocumentError("Document already exists", details={"user_id": str(user_id), "fingerprint": fingerprint}) from e
+            raise exceptions.DuplicateDocumentError(f"{file_name} is already in your documents", details={"user_id": str(user_id), "fingerprint": fingerprint}) from e
         else:
-            raise exceptions.DatabaseError("Failed to store document", details={"user_id": str(user_id), "error": e.message}) from e
+            raise exceptions.DatabaseError("The document could not be saved right now. Please try again in a moment.", details={"user_id": str(user_id), "error": e.message}) from e
+    except exceptions.ConfigurationError:
+        raise
     except Exception as e:
-        raise exceptions.DatabaseError("Failed to store document", details={"user_id": str(user_id)}) from e
+        raise exceptions.DatabaseError("The document could not be saved right now. Please try again in a moment.", details={"user_id": str(user_id)}) from e
     return res.data[0]
 
 
@@ -37,17 +39,31 @@ def delete_document(document_id: uuid.UUID, user_id: uuid.UUID) -> dict | None:
 
     try:
         res = get_supabase().table("documents").delete().eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
+    except exceptions.ConfigurationError:
+        raise
     except Exception as e:
-        raise exceptions.DatabaseError("Failed to delete document", details={"user_id": str(user_id), "document_id": str(document_id)}) from e
+        raise exceptions.DatabaseError("The document could not be removed right now. Please try again in a moment.", details={"user_id": str(user_id), "document_id": str(document_id)}) from e
     return res.data[0] if res.data else None
 
-def get_documents(user_id: uuid.UUID) -> list:
-    """Retrieves all documents for a specific user from the 'documents' table in Supabase."""
+def delete_failed_documents(user_id: uuid.UUID, fingerprint: str) -> None:
+    """Removes a user's earlier failed uploads of the same file from the 'documents' table in Supabase."""
 
     try:
-        res = get_supabase().table("documents").select("*").eq("user_id", str(user_id)).execute()
+        get_supabase().table("documents").delete().eq("user_id", str(user_id)).eq("fingerprint", fingerprint).eq("status", DocumentStatus.FAILED.value).execute()
+    except exceptions.ConfigurationError:
+        raise
     except Exception as e:
-        raise exceptions.DatabaseError("Failed to retrieve documents", details={"user_id": str(user_id)}) from e
+        raise exceptions.DatabaseError("The document could not be saved right now. Please try again in a moment.", details={"user_id": str(user_id), "fingerprint": fingerprint}) from e
+
+def get_documents(user_id: uuid.UUID) -> list:
+    """Retrieves all documents for a specific user from the 'documents' table in Supabase, newest first."""
+
+    try:
+        res = get_supabase().table("documents").select("*").eq("user_id", str(user_id)).order("created_at", desc=True).execute()
+    except exceptions.ConfigurationError:
+        raise
+    except Exception as e:
+        raise exceptions.DatabaseError("Your documents could not be loaded right now. Please try again in a moment.", details={"user_id": str(user_id)}) from e
     return res.data if res.data else []
     
 
@@ -56,8 +72,10 @@ def get_document_by_id(document_id: uuid.UUID, user_id: uuid.UUID) -> dict | Non
 
     try:
         res = get_supabase().table("documents").select("*").eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
+    except exceptions.ConfigurationError:
+        raise
     except Exception as e:
-        raise exceptions.DatabaseError("Failed to retrieve document", details={"user_id": str(user_id), "document_id": str(document_id)}) from e
+        raise exceptions.DatabaseError("The document could not be loaded right now. Please try again in a moment.", details={"user_id": str(user_id), "document_id": str(document_id)}) from e
     return res.data[0] if res.data else None
 
 def update_document_status(document_id: uuid.UUID, user_id: uuid.UUID, new_status: DocumentStatus) -> dict | None:
@@ -65,8 +83,10 @@ def update_document_status(document_id: uuid.UUID, user_id: uuid.UUID, new_statu
 
     try:
         res = get_supabase().table("documents").update({"status": new_status.value}).eq("id", str(document_id)).eq("user_id", str(user_id)).execute()
+    except exceptions.ConfigurationError:
+        raise
     except Exception as e:
-        raise exceptions.DatabaseError("Failed to update document status", details={"user_id": str(user_id), "document_id": str(document_id), "new_status": new_status.value}) from e
+        raise exceptions.DatabaseError("The document could not be saved right now. Please try again in a moment.", details={"user_id": str(user_id), "document_id": str(document_id), "new_status": new_status.value}) from e
     return res.data[0] if res.data else None
 
 

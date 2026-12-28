@@ -6,16 +6,15 @@ import { Container } from '../../ui/Layout'
 export default function Story() {
   return (
     <section className="py-24 md:py-32">
-      <Container className="grid items-start gap-14 md:grid-cols-[1.35fr_1fr] md:gap-20">
+      <Container className="grid grid-cols-1 items-start gap-14 md:grid-cols-[1.35fr_1fr] md:gap-20">
         <Reveal as="figure">
-          <p className="t-label">Why Sumud exists</p>
-          <blockquote className="t-display mt-6 text-[clamp(1.625rem,1.2rem+1.5vw,2.5rem)] leading-[1.18] tracking-[-0.025em] text-fg">
+          <blockquote className="t-display text-[clamp(1.625rem,1.2rem+1.5vw,2.5rem)] leading-[1.18] tracking-[-0.025em] text-fg">
             “I was living alone in Germany, handling rent and daily life while trying to apply for jobs in my field
             at the same time. I didn’t have enough hours in the day to write a tailored cover letter for every
             application. So I built something to do it for me.”
           </blockquote>
           <figcaption className="mt-8 flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-fg font-display text-[15px] font-semibold text-white">A</span>
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-fg font-display text-[15px] font-semibold text-bg">A</span>
             <span>
               <span className="block text-[15px] font-semibold text-fg">Ahmad</span>
               <span className="block text-[14px] text-fg-3">Creator of Sumud</span>

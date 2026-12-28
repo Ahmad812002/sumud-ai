@@ -25,8 +25,7 @@ export default function Blog() {
 
       <Container as="header" className="pb-12 pt-16 md:pb-16 md:pt-24">
         <Reveal>
-          <p className="t-label">Blog</p>
-          <h1 className="t-display t-hero mt-5 max-w-[16ch]">Notes on applying, and on building Sumud.</h1>
+          <h1 className="t-display t-hero max-w-[16ch]">Notes on applying, and on building Sumud.</h1>
         </Reveal>
 
         <Reveal delay={80}>
@@ -39,7 +38,7 @@ export default function Blog() {
                   to={category ? `/blog?category=${encodeURIComponent(category)}` : '/blog'}
                   aria-current={selected ? 'page' : undefined}
                   className={`${chipBase} ${
-                    selected ? 'bg-fg text-white' : 'bg-sunken text-fg-2 hover:bg-[rgb(12_12_13/0.08)] hover:text-fg'
+                    selected ? 'bg-fg text-bg' : 'bg-sunken text-fg-2 hover:bg-hairline hover:text-fg'
                   }`}
                 >
                   {category ?? 'All posts'}
@@ -58,7 +57,7 @@ export default function Blog() {
         )}
 
         {posts.length > 0 ? (
-          <ul className={`grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 ${active ? '' : 'pt-16 md:pt-20'}`}>
+          <ul className={`grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 ${active ? '' : 'pt-16 md:pt-20'}`}>
             {posts.map((post, i) => (
               <Reveal as="li" key={post.slug} delay={(i % 3) * 60}>
                 <PostCard post={post} headingLevel={active ? 'h2' : 'h3'} />

@@ -8,14 +8,13 @@ import { LEGAL_LAST_UPDATED } from '../../config/site'
  * Shared shell for Privacy and Terms: plain header, sticky contents on desktop,
  * long-form prose. sections: [{ id, title, body: JSX }]
  */
-export default function LegalPage({ label, title, intro, summary, sections, related }) {
+export default function LegalPage({ title, intro, summary, sections, related }) {
   const headings = sections.map(({ id, title }) => ({ id, text: title }))
 
   return (
     <>
       <Container as="header" className="pb-12 pt-16 md:pb-16 md:pt-24">
-        <p className="t-label">{label}</p>
-        <h1 className="t-display t-hero mt-5 max-w-[14ch]">{title}</h1>
+        <h1 className="t-display t-hero max-w-[14ch]">{title}</h1>
         <p className="t-lead mt-6 max-w-[40rem]">{intro}</p>
         <p className="mt-6 text-[13px] text-fg-3">
           Last updated <time dateTime={LEGAL_LAST_UPDATED}>{formatDate(LEGAL_LAST_UPDATED)}</time>
@@ -23,7 +22,7 @@ export default function LegalPage({ label, title, intro, summary, sections, rela
       </Container>
 
       <Container className="pb-24 md:pb-32">
-        <div className="grid gap-12 border-t border-hairline pt-12 lg:grid-cols-[220px_1fr] lg:gap-16">
+        <div className="grid grid-cols-1 gap-12 border-t border-hairline pt-12 lg:grid-cols-[220px_1fr] lg:gap-16">
           <TableOfContents headings={headings} className="hidden lg:block" />
 
           <div className="min-w-0">
