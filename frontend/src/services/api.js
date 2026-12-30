@@ -19,16 +19,20 @@ const api = axios.create({ baseURL: BASE_URL, timeout: QUICK })
 let refreshing = null
 
 function refreshSession() {
+  const owner = getSession()?.user_id
+  const sameUser = () => getSession()?.user_id === owner
+
   refreshing ??= axios
     .post(`${BASE_URL}/refresh`, { refresh_token: getSession()?.refresh_token }, { timeout: QUICK })
     .then(({ data }) => {
+      if(!sameUser()) throw new ApiError({ code: 'SESSION_EXPIRED' })
       updateSession({ access_token: data.access_token, refresh_token: data.refresh_token })
       return data.access_token
     })
     .catch(err => {
       const error = toApiError(err)
       // Only a refused token ends the session. If the server is down, stay signed in.
-      if (error.code === 'SESSION_EXPIRED') endSession('expired')
+      if (error.code === 'SESSION_EXPIRED' && sameUser()) endSession('expired')
       throw error
     })
     .finally(() => {
