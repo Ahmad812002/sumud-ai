@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
 import Reveal from '../../components/ui/Reveal'
@@ -10,7 +11,7 @@ const chipBase =
 
 export default function Blog() {
   const [params, setParams] = useSearchParams()
-  const query = params.get('q') ?? ''
+  const [query, setQuery] = useState(params.get('q') ?? '')
   const active = CATEGORIES.includes(params.get('category')) ? params.get('category') : null
 
   const all = getAllPosts()
@@ -23,12 +24,15 @@ export default function Blog() {
   const posts = browsing ? all.filter(p => p !== featured) : searchPosts(inCategory, query)
 
   // Typing replaces the history entry, so Back leaves the blog instead of undoing letters.
-  const search = text => setParams(old => {
-    const next = new URLSearchParams(old)
-    if (text) next.set('q', text)
-    else next.delete('q')
-    return next
-  }, { replace: true, preventScrollReset: true })
+  const search = text => {
+    setQuery(text)
+    setParams(old => {
+      const next = new URLSearchParams(old)
+      if (text) next.set('q', text)
+      else next.delete('q')
+      return next
+    }, { replace: true, preventScrollReset: true })
+  }
   const linkTo = category => {
     const next = new URLSearchParams({ ...(category && { category }), ...(query && { q: query }) }).toString()
     return next ? `/blog?${next}` : '/blog'
@@ -106,7 +110,7 @@ export default function Blog() {
           <div className="card-sunken px-6 py-16 text-center">
             <p className="t-display t-h3">No posts found</p>
             <p className="mt-2 text-[15px] text-fg-2">Try a shorter word{active ? ', or search every category' : ''}.</p>
-            <Link to="/blog" className="btn btn-secondary mt-6">
+            <Link onClick={() => setQuery('')} to="/blog" className="btn btn-secondary mt-6">
               <span>See all posts</span>
             </Link>
           </div>
